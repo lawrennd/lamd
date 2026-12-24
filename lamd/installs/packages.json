@@ -4,9 +4,16 @@
     "mlai": "git+https://github.com/lawrennd/mlai.git",
     "pods": "git+https://github.com/lawrennd/ods.git",
     "PyDeepGP": "git+https://github.com/SheffieldML/PyDeepGP.git",
+    "deepgp": "git+https://github.com/SheffieldML/PyDeepGP.git",
     "notutils": "git+https://github.com/lawrennd/notutils.git",
     "lamd": "lamd",
     "GPy": "gpy>=1.15",
+    "GPyc": "GPyc>=0.1.1",
+    "gpc": "GPyc>=0.1.1",
     "emukit": "emukit"
+  },
+  "imports": {
+    "GPyc": "gpc",
+    "PyDeepGP": "deepgp"
   }
 }

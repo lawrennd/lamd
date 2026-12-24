@@ -10,7 +10,7 @@
 \define{codeInstalled}
 \setupcode{import importlib.util}
 
-\helpercode{def install_command(imp):
+\helpercode{def install_command(imp, spec=None):
     import json
     import os
     import shutil
@@ -24,49 +24,90 @@
         'mlai': 'git+https://github.com/lawrennd/mlai.git',
         'pods': 'git+https://github.com/lawrennd/ods.git',
         'PyDeepGP': 'git+https://github.com/SheffieldML/PyDeepGP.git',
+        'deepgp': 'git+https://github.com/SheffieldML/PyDeepGP.git',
         'notutils': 'git+https://github.com/lawrennd/notutils.git',
         'lamd': 'lamd',
         'GPy': 'gpy>=1.15',
+        'GPyc': 'GPyc>=0.1.1',
+        'gpc': 'GPyc>=0.1.1',
         'emukit': 'emukit',
+    }
+    _FALLBACK_IMPORTS = {
+        'GPyc': 'gpc',
+        'PyDeepGP': 'deepgp',
     }
     _JSON_URL = os.environ.get(
         'LAMD_PACKAGES_JSON_URL',
         'https://raw.githubusercontent.com/lawrennd/lamd/main/lamd/installs/packages.json',
     )
 
-    def _packages():
+    def _from_json_data(data):
+        pkgs = data.get('packages', data) if isinstance(data, dict) else dict(_FALLBACK)
+        imps = dict(_FALLBACK_IMPORTS)
+        if isinstance(data, dict) and isinstance(data.get('imports'), dict):
+            imps.update(data['imports'])
+        return pkgs, imps
+
+    def _catalog():
         try:
-            from lamd.installs import load_packages
-            return load_packages()
+            from lamd.installs import load_imports, load_packages
+            imps = dict(_FALLBACK_IMPORTS)
+            imps.update(load_imports())
+            return load_packages(), imps
         except Exception:
             pass
         env = os.environ.get('LAMD_PACKAGES_JSON')
         if env:
             try:
-                data = json.loads(Path(env).read_text(encoding='utf-8'))
-                return data.get('packages', data)
+                return _from_json_data(json.loads(Path(env).read_text(encoding='utf-8')))
             except Exception:
                 pass
         try:
             import lamd
             path = Path(lamd.__file__).resolve().parent / 'installs' / 'packages.json'
-            data = json.loads(path.read_text(encoding='utf-8'))
-            return data.get('packages', data)
+            return _from_json_data(json.loads(path.read_text(encoding='utf-8')))
         except Exception:
             pass
         try:
             with urlopen(_JSON_URL, timeout=5) as response:
-                data = json.loads(response.read().decode('utf-8'))
-            return data.get('packages', data)
+                return _from_json_data(json.loads(response.read().decode('utf-8')))
         except Exception:
-            return dict(_FALLBACK)
+            return dict(_FALLBACK), dict(_FALLBACK_IMPORTS)
 
-    packages = _packages()
+    packages, imports = _catalog()
 
     def _installer():
         if shutil.which('uv'):
             return 'uv pip install --python "' + sys.executable + '"'
         return '"' + sys.executable + '" -m pip install'
+
+    def _dist_name(req):
+        s = req.strip()
+        if ' @ ' in s:
+            s = s.split(' @ ', 1)[0].strip()
+        elif '@' in s and '://' in s and s.index('@') < s.index('://'):
+            head = s.split('@', 1)[0].strip()
+            if '+' not in head and ':' not in head:
+                s = head
+        if '://' in s or s.startswith(('/', '.', '~')):
+            return None
+        for sep in ('[', '>=', '<=', '==', '!=', '~=', '>', '<', ';'):
+            if sep in s:
+                s = s.split(sep, 1)[0].strip()
+        if not s or '+' in s or ':' in s or '/' in s:
+            return None
+        return s
+
+    def _has_dist(req):
+        name = _dist_name(req)
+        if not name:
+            return False
+        try:
+            import importlib.metadata as md
+            md.distribution(name)
+            return True
+        except Exception:
+            return False
 
     def _ver_tuple(v):
         parts = []
@@ -79,12 +120,13 @@
             parts.append(0)
         return tuple(parts)
 
-    def _below_floor(spec):
-        if '>=' not in spec:
+    def _below_floor(req):
+        if '>=' not in req:
             return False
-        name, floor = spec.split('>=', 1)
-        name = name.strip()
-        floor = floor.strip().split(',')[0].strip()
+        name = _dist_name(req)
+        if not name:
+            return False
+        floor = req.split('>=', 1)[1].strip().split(',')[0].split(';')[0].strip()
         try:
             import importlib.metadata as md
             cur = md.version(name)
@@ -92,9 +134,11 @@
             return True
         return _ver_tuple(cur) < _ver_tuple(floor)
 
-    spec = packages[imp] if imp in packages else imp
-    missing = importlib.util.find_spec(imp) is None
-    if missing or _below_floor(spec):
+    if spec is None:
+        spec = packages[imp] if imp in packages else imp
+    mod = imports[imp] if imp in imports else imp
+    installed = (importlib.util.find_spec(mod) is not None) or _has_dist(spec)
+    if (not installed) or _below_floor(spec):
         return _installer() + ' "' + spec + '"'
     return 'echo "Package ' + imp + ' is already installed."'}
 \endif

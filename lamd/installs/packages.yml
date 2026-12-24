@@ -9,13 +9,25 @@
 #   https://raw.githubusercontent.com/lawrennd/lamd/main/lamd/installs/packages.yml
 # JSON twin (stdlib-safe for talk install helpers):
 #   https://raw.githubusercontent.com/lawrennd/lamd/main/lamd/installs/packages.json
+#
+# `imports` maps catalog keys whose distribution/project name differs from
+# their top-level Python module (e.g. GPyc → gpc, PyDeepGP → deepgp). Both
+# canonical distribution names and import-name aliases are listed under
+# `packages` so consumers can write either form.
 
 packages:
   daft: daft-pgm
   mlai: git+https://github.com/lawrennd/mlai.git
   pods: git+https://github.com/lawrennd/ods.git
   PyDeepGP: git+https://github.com/SheffieldML/PyDeepGP.git
+  deepgp: git+https://github.com/SheffieldML/PyDeepGP.git
   notutils: git+https://github.com/lawrennd/notutils.git
   lamd: lamd
   GPy: gpy>=1.15
+  GPyc: GPyc>=0.1.1
+  gpc: GPyc>=0.1.1
   emukit: emukit
+
+imports:
+  GPyc: gpc
+  PyDeepGP: deepgp
