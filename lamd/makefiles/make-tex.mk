@@ -1,8 +1,15 @@
+# Percentage lengths as fractions of the text block, for \includegraphics.
+# 100% becomes 1.00\textwidth, 80% 0.80, 7% 0.07 and 33.3% 0.333. The first rule
+# takes three or more digits, the next two, the last one. Kept to one basic
+# regular expression script per variable so that BSD and GNU sed both accept it.
+PERCENT_WIDTHS=s/width=\([0-9][0-9]*\)\([0-9][0-9]\)\.*\([0-9]*\)%/width=\1.\2\3\\textwidth/g;s/width=\([0-9][0-9]\)\.*\([0-9]*\)%/width=0.\1\2\\textwidth/g;s/width=\([0-9]\)\.*\([0-9]*\)%/width=0.0\1\2\\textwidth/g
+PERCENT_HEIGHTS=s/height=\([0-9][0-9]*\)\([0-9][0-9]\)\.*\([0-9]*\)%/height=\1.\2\3\\textheight/g;s/height=\([0-9][0-9]\)\.*\([0-9]*\)%/height=0.\1\2\\textheight/g;s/height=\([0-9]\)\.*\([0-9]*\)%/height=0.0\1\2\\textheight/g
+
 %.notes.tex.markdown: %.md ${DEPS}
 	${PP} $< -o $@ --format notes --to tex --code sparse --snippets-path ${SNIPPETSDIR} --macros-path=$(MACROSDIR) --diagrams-dir ${DIAGRAMSDIR} --edit-links ${PPFLAGS} 
 	# Fix percentage width for latex.
-	sed -i -e 's/width=\(.*\)\%/width=0.\1\\textwidth/g' $@
-	sed -i -e 's/height=\(.*\)\%/height=0.\1\\textheight/g' $@
+	sed -i -e '${PERCENT_WIDTHS}' $@
+	sed -i -e '${PERCENT_HEIGHTS}' $@
 
 
 # Exercise sheets (CIP-0013): no forced bibliography / bibtex.
@@ -72,8 +79,8 @@ ${BASE}.tex: ${BASE}.tex.markdown
 # CIP-0017: Beamer slides PDF (pandoc -t beamer --slide-level 2).
 %.slides.tex.markdown: %.md ${DEPS}
 	${PP} $< -o $@ --format slides --to tex --code none --snippets-path ${SNIPPETSDIR} --macros-path=$(MACROSDIR) --diagrams-dir ${DIAGRAMSDIR} ${PPFLAGS}
-	sed -i -e 's/width=\(.*\)\%/width=0.\1\\textwidth/g' $@
-	sed -i -e 's/height=\(.*\)\%/height=0.\1\\textheight/g' $@
+	sed -i -e '${PERCENT_WIDTHS}' $@
+	sed -i -e '${PERCENT_HEIGHTS}' $@
 
 ${BASE}.slides.tex: ${BASE}.slides.tex.markdown ${TEXDEPS}
 	pandoc -s -t beamer --slide-level 2 \

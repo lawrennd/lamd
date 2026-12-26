@@ -1,8 +1,8 @@
 %.paper.tex.markdown: %.md ${DEPS}
 	${PP} $< -o $@ --format notes --to tex --snippets-path ${SNIPPETSDIR} --macros-path=$(MACROSDIR) --code none ${PPFLAGS} 
-	# Fix percentage width for latex.
-	sed -i -e 's/width=\(.*\)\%/width=0.\1\\textwidth/g' $@
-	sed -i -e 's/height=\(.*\)\%/height=0.\1\\textheight/g' $@
+	# Fix percentage width for latex (rules in make-tex.mk).
+	sed -i -e '${PERCENT_WIDTHS}' $@
+	sed -i -e '${PERCENT_HEIGHTS}' $@
 
 ${BASE}.paper.pdf: ${BASE}.paper.aux ${BASE}.paper.bbl ${BASE}.paper.tex
 	pdflatex -shell-escape ${BASE}.paper.tex
