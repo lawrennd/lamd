@@ -1,4 +1,4 @@
-import lynguine
+import lynguine.config.interface
 
 
 class Interface(lynguine.config.interface.Interface):  # type: ignore
