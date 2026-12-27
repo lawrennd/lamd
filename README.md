@@ -213,6 +213,42 @@ print("Test passed!")
 
 The `--code test` option enables all code inclusion flags (`-DCODE=1`, `-DPLOTCODE=1`, `-DHELPERCODE=1`, `-DDISPLAYCODE=1`, `-DMAGICCODE=1`, `-DTESTCODE=1`) to ensure all code blocks are available for extraction and execution.
 
+## Editing in Emacs
+
+[`emacs/lamd-mode.el`](emacs/lamd-mode.el) is a major mode for writing talks and snippets. It builds on [`markdown-mode`](https://github.com/jrblevin/markdown-mode), so Markdown formatting and keys work as usual, and adds:
+
+- highlighting for LaMD commands, read from the macros directory, and Python highlighting inside `\code{}` blocks
+- links from each `\include{}` to its file, with missing files marked
+- folding and moving of sections, slides and `\notes{}`/`\slides{}` blocks
+- completion of commands and snippet paths
+
+It needs Emacs 28.1 or later and `markdown-mode` 2.5 or later. Add this to your Emacs configuration, changing the paths to match your clones:
+
+```elisp
+(add-to-list 'load-path "~/lawrennd/lamd/emacs")
+(require 'lamd-mode)
+(setq lamd-snippets-dir "~/lawrennd/snippets/"
+      lamd-macros-dir "~/lawrennd/lamd/lamd/macros/")
+```
+
+Markdown files that use LaMD commands then open in `lamd-mode`; other Markdown files are unaffected. The `snippetsdir` and `macrosdir` fields in `_lamd.yml` take precedence over these two variables.
+
+| Key | Action |
+|-----|--------|
+| `C-c C-o` or click | Open the `\include` file, or offer to create it if it is missing |
+| `M-.` / `M-,` | Go to an include or a macro's definition / go back |
+| `C-M-i` | Complete a command or snippet path |
+| `TAB` / `S-TAB` | Fold the item at point / the whole file |
+| `C-c <up>` / `C-c <down>` | Move the item at point |
+| `C-c <left>` / `C-c <right>` | Promote / demote a section |
+| `C-c C-v i` | Insert an `\include` |
+| `C-c C-v s` | Insert a slide |
+| `C-c C-v l` / `C-c C-v n` | Wrap the region in `\slides{}` / `\notes{}` |
+| `C-c C-v w` | List the files that include this one |
+| `C-c C-v m` | Build with `maketalk` |
+
+Run `M-x lamd-refresh` after changing `_lamd.yml` or adding macros or snippets.
+
 ## Contributing
 
 - [Source Code](https://github.com/lawrennd/lamd)
