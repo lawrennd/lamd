@@ -44,6 +44,7 @@
 (require 'imenu)
 (require 'xref)
 (require 'grep)
+(require 'flyspell)
 (require 'seq)
 (require 'subr-x)
 
@@ -297,6 +298,17 @@ Otherwise Python comments would be taken for headings."
                                   markdown--syntax-properties)
           (goto-char (min end close)))))))
 
+(defun lamd--prepare-code-buffer ()
+  "Set up the hidden buffer that `markdown-mode' uses to highlight code.
+Doing it here avoids the language's mode hooks, which may start servers."
+  (let ((mode (markdown-get-lang-mode lamd-code-language)))
+    (when (fboundp mode)
+      (with-current-buffer
+          (get-buffer-create
+           (concat " markdown-code-fontification:" (symbol-name mode)))
+        (unless (eq major-mode mode)
+          (delay-mode-hooks (funcall mode)))))))
+
 (defun lamd--fontify-code (limit)
   "Highlight the insides of \\code{...} blocks up to LIMIT."
   (while (re-search-forward lamd--code-regexp limit t)
@@ -308,6 +320,7 @@ Otherwise Python comments would be taken for headings."
             (remove-text-properties
              beg end '(face nil invisible nil display nil composition nil))
             (when lamd-code-language
+              (lamd--prepare-code-buffer)
               (markdown-fontify-code-block-natively
                lamd-code-language beg end))
             (font-lock-append-text-property beg end 'face 'markdown-code-face)
@@ -816,6 +829,7 @@ left alone, and text is never joined to them."
     (define-key map (kbd "C-c <down>") #'lamd-move-down)
     (define-key map (kbd "C-c <left>") #'lamd-promote)
     (define-key map (kbd "C-c <right>") #'lamd-demote)
+    (define-key map (kbd "C-M-i") #'completion-at-point)
     (define-key map (kbd "C-c C-o") #'lamd-follow-thing-at-point)
     (define-key map (kbd "C-c C-v i") #'lamd-insert-include)
     (define-key map (kbd "C-c C-v s") #'lamd-insert-slide)
@@ -825,6 +839,23 @@ left alone, and text is never joined to them."
     (define-key map (kbd "C-c C-v m") #'lamd-maketalk)
     map)
   "Keymap for `lamd-mode'.")
+
+(defvar lamd-flyspell-map
+  (let ((map (make-sparse-keymap)))
+    (set-keymap-parent map flyspell-mode-map)
+    (define-key map (kbd "C-M-i") #'completion-at-point)
+    map)
+  "Flyspell's keys in `lamd-mode', with C-M-i left for completion.")
+
+(defun lamd-flyspell-check-word-p ()
+  "Return t if Flyspell should check the word just before point.
+LaMD command names and code are skipped."
+  (and (markdown-flyspell-check-word-p)
+       (not (markdown--face-p (1- (point)) '(markdown-code-face)))
+       (save-excursion
+         (skip-chars-backward "^[:alpha:]")
+         (skip-chars-backward "[:alpha:]")
+         (not (eq (char-before) ?\\)))))
 
 (easy-menu-define lamd-mode-menu lamd-mode-map "Menu for LaMD."
   '("LaMD"
@@ -867,6 +898,11 @@ left alone, and text is never joined to them."
                                       paragraph-start)
               paragraph-separate (concat lamd--line-regexp "\\|"
                                          paragraph-separate))
+  ;; Spelling
+  (setq-local flyspell-generic-check-word-predicate
+              #'lamd-flyspell-check-word-p)
+  (push (cons 'flyspell-mode lamd-flyspell-map)
+        minor-mode-overriding-map-alist)
   ;; Links, completion and help
   (add-hook 'xref-backend-functions #'lamd--xref-backend nil t)
   (add-hook 'completion-at-point-functions #'lamd-completion-at-point nil t)

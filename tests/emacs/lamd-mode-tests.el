@@ -12,6 +12,8 @@
 (require 'ert)
 (require 'lamd-mode)
 
+(defvar python-mode-hook)
+
 (defmacro lamd-tests-with (text &rest body)
   "Run BODY in a fontified `lamd-mode' buffer holding TEXT.
 The buffer sits in a scratch talks directory beside a snippets directory
@@ -85,6 +87,32 @@ that contains _ai/includes/a_b_c.md."
     (goto-char (point-max))
     (completion-at-point)
     (should (equal (buffer-string) "\\include{_ai/includes/a_b_c.md"))))
+
+(ert-deftest lamd-test-completion-key ()
+  (lamd-tests-with ""
+    (should (eq (key-binding (kbd "C-M-i")) 'completion-at-point))
+    (setq-local flyspell-mode t)
+    (should (eq (key-binding (kbd "C-M-i")) 'completion-at-point))
+    (should (eq (key-binding (kbd "C-c $"))
+                'flyspell-correct-word-before-point))))
+
+(ert-deftest lamd-test-flyspell-skips-commands ()
+  (lamd-tests-with "\\newslide{Title}\n\nword\n"
+    (search-forward "newslide")
+    (should-not (lamd-flyspell-check-word-p))
+    (search-forward "Title")
+    (should (lamd-flyspell-check-word-p))
+    (search-forward "word")
+    (should (lamd-flyspell-check-word-p))))
+
+(ert-deftest lamd-test-code-does-not-run-python-hooks ()
+  (when (get-buffer " markdown-code-fontification:python-mode")
+    (kill-buffer " markdown-code-fontification:python-mode"))
+  (let* ((ran nil)
+         (python-mode-hook (list (lambda () (setq ran t)))))
+    (lamd-tests-with "\\code{def f(): pass}\n"
+      (should-not ran)
+      (should (memq 'font-lock-keyword-face (lamd-tests-face "def"))))))
 
 (ert-deftest lamd-test-move-round-trip ()
   (let ((text "\\section{A}\n\n\\notes{a\n\nb}\n\n\\section{B}\n\nb\n"))
