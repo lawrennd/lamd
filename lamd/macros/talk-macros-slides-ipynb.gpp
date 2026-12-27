@@ -21,6 +21,11 @@
 
 Figure: *\captionContents*}
 
+\defeval{\table{contents}{captionContents}{label}}{
+\contents
+
+Table: *\captionContents*}
+
 
 \define{\exercise{text}{answerstub}{codestub}}{### Exercise
 

@@ -39,13 +39,24 @@
 \end{figure}
 }
 
-\define{\table{contents}{captionContents}{reference}}{\begin{table}[htb]
+<!-- Two raw blocks, so that pandoc still reads a markdown table between them.
+     Pandoc writes it as a longtable, which would count as a second table. -->
+\define{\table{contents}{captionContents}{reference}}{
+
+```{=latex}
+\begin{table}[htb]
 \caption{\captionContents}
 \label{\reference}
-
+\edef\lamdtablenumber{\arabic{table}}
+```
 
 \contents
+
+```{=latex}
+\setcounter{table}{\lamdtablenumber}
 \end{table}
+```
+
 }
 
 \define{\includediagram{filename}{width}{class}{style}}{\includegraphics[width=\width]{\filename.pdf}}

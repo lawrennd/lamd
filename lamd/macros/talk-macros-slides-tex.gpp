@@ -22,13 +22,40 @@
 
 }
 
-<!-- Beamer frames cannot float. Keep the image and a caption line. -->
+<!-- Beamer frames cannot float. Keep the contents and a caption line.
+     The environment is opened and closed in separate raw blocks because pandoc
+     copies everything inside one LaTeX environment, so a markdown table there
+     would be printed as text. -->
 \define{\figure{contents}{captionContents}{reference}}{
+
+```{=latex}
 \begin{center}
+```
+
 \contents
 
 \captionContents
+
+```{=latex}
 \end{center}
+```
+
+}
+
+\define{\table{contents}{captionContents}{reference}}{
+
+```{=latex}
+\begin{center}
+```
+
+\contents
+
+\captionContents
+
+```{=latex}
+\end{center}
+```
+
 }
 
 \endif

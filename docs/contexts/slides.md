@@ -160,7 +160,15 @@ Demo: `demos/cip0014-slide-fonts.html`.
     Args:
         text: Content to animate
         type: Animation type (e.g., 'fade-in', 'grow')
+
+\fragmentindex{text}{type}{index}
+    As above, with an explicit step number. Use this one inside a table cell.
+
+\fragmentdiv{contents}{number}{style}
+    A block that appears at a step. Not for table cells.
 ```
+
+Outside Reveal and manim, fragments show their contents straight away.
 
 ### Presenter Notes
 ```markdown
@@ -409,11 +417,35 @@ PowerPoint decks follow the Reveal slides: what sits under one title in Reveal s
 | `\newframe` animation frames | One slide per frame, with any other text repeated |
 | Anything else with several figures | One slide per figure |
 
-Where one slide becomes several, each has the title. `\figure` captions, `\speakernotes` and `\narration` go in the speaker notes, where maths shows as its LaTeX source.
+Where one slide becomes several, each has the title. `\figure` and `\table` captions, `\speakernotes` and `\narration` go in the speaker notes, where maths shows as its LaTeX source.
 
 Maths in a table shows as plain text (`λ`, `x²`, `a/b`), because pandoc writes a file PowerPoint cannot open cleanly if it is left as an equation. The same applies to maths in a slide title with pandoc older than 3.5.
 
 Pictures inside a list item or `\slidesincremental` are dropped by pandoc. Leave a blank line and no indent before a figure that follows a list.
+
+### Tables
+
+Write tables as markdown pipe tables, inside `\table{contents}{caption}{label}`. They then work in Reveal, slide PDFs, PowerPoint, notes, Word and notebooks. A raw HTML `<table>` works only in HTML.
+
+```markdown
+\table{\include{_ai/includes/embodiment-factors-computer-human-table.md}}{The caption.}{embodiment-factors-table}
+```
+
+In Reveal and PowerPoint the caption goes in the speaker notes. In a slide PDF it is printed under the table, as `\figure` captions are.
+
+Rules that hold for pandoc 2.19 to 3.9:
+
+| Do | Because |
+|---|---|
+| Leave a blank line before the table, or put it in `\table` | Straight after a line of text it is read as part of the paragraph |
+| Keep each row on one source line | A newline starts a new row. That rules out `\linebreak` and `\includejpg` in a cell |
+| Use `\includediagram`, or `\includeimg{file.jpg}{width}`, for pictures | `\includejpg`, `\includepng` and `\aligncenter` write a block, and pandoc empties a cell that holds one |
+| Use `\fragmentindex`, not `\fragmentdiv`, in a cell | The same: the cell comes out empty in Reveal |
+| Put pictures in the header row | In a slide PDF, widths are a share of the column there, but of the whole slide in other rows |
+| Put a word beside each picture | PowerPoint tables cannot hold pictures, so pandoc drops them |
+| Set the number of dashes under each heading to the column widths you want | Once any expanded row is longer than 72 characters, pandoc uses the dashes as relative widths |
+
+In a notes PDF, use `\table` rather than `\figure` around a pipe table.
 
 ### Colored math in PPTX
 

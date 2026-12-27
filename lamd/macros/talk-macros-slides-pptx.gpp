@@ -47,4 +47,15 @@
 
 }
 
+\defeval{\table{contents}{captionContents}{ref}}{
+\contents
+
+::: notes
+
+\captionContents
+
+:::
+
+}
+
 \endif
