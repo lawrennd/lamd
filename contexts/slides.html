@@ -64,6 +64,7 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#tips">Tips</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#how-pptx-arranges-a-slide">How PPTX arranges a slide</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tables">Tables</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#colored-math-in-pptx">Colored math in PPTX</a></li>
 </ul>
 </li>
@@ -298,8 +299,15 @@
     Args:
         text: Content to animate
         type: Animation type (e.g., 'fade-in', 'grow')
+
+\fragmentindex{text}{type}{index}
+    As above, with an explicit step number. Use this one inside a table cell.
+
+\fragmentdiv{contents}{number}{style}
+    A block that appears at a step. Not for table cells.
 </pre></div>
 </div>
+<p>Outside Reveal and manim, fragments show their contents straight away.</p>
 </section>
 <section id="presenter-notes">
 <h3>Presenter Notes<a class="headerlink" href="#presenter-notes" title="Link to this heading"></a></h3>
@@ -653,11 +661,51 @@ the same <code class="docutils literal notranslate"><span class="pre">group</spa
 </tr>
 </tbody>
 </table>
-<p>Where one slide becomes several, each has the title. <code class="docutils literal notranslate"><span class="pre">\figure</span></code> captions, <code class="docutils literal notranslate"><span class="pre">\speakernotes</span></code> and <code class="docutils literal notranslate"><span class="pre">\narration</span></code> go in the speaker notes, where maths shows as its LaTeX source.</p>
+<p>Where one slide becomes several, each has the title. <code class="docutils literal notranslate"><span class="pre">\figure</span></code> and <code class="docutils literal notranslate"><span class="pre">\table</span></code> captions, <code class="docutils literal notranslate"><span class="pre">\speakernotes</span></code> and <code class="docutils literal notranslate"><span class="pre">\narration</span></code> go in the speaker notes, where maths shows as its LaTeX source.</p>
 <p>Maths in a table shows as plain text (<code class="docutils literal notranslate"><span class="pre">λ</span></code>, <code class="docutils literal notranslate"><span class="pre">x²</span></code>, <code class="docutils literal notranslate"><span class="pre">a/b</span></code>), because pandoc writes a file PowerPoint cannot open cleanly if it is left as an equation. The same applies to maths in a slide title with pandoc older than 3.5.</p>
 <p>Equation environments such as <code class="docutils literal notranslate"><span class="pre">align</span></code> work with or without <code class="docutils literal notranslate"><span class="pre">$$</span></code> around them. An equation pandoc cannot convert shows as its LaTeX source.</p>
 <p>Any <code class="docutils literal notranslate"><span class="pre">.potx</span></code> used as a template must hold at least one slide, and needs layouts named “Title Slide” (with subtitle and date placeholders), “Section Header”, “Title and Content”, “Two Content”, “Comparison”, “Content with Caption” and “Blank”. It must have one slide master and no handout master, tags, comments or custom data: pandoc leaves broken links to them, and PowerPoint will not open the deck. <code class="docutils literal notranslate"><span class="pre">scripts/repair_reference_potx.py</span></code> shows how the bundled Cambridge and Judge exec templates were brought into line.</p>
 <p>Pictures inside a list item or <code class="docutils literal notranslate"><span class="pre">\slidesincremental</span></code> are dropped by pandoc. Leave a blank line and no indent before a figure that follows a list.</p>
+</section>
+<section id="tables">
+<h3>Tables<a class="headerlink" href="#tables" title="Link to this heading"></a></h3>
+<p>Write tables as markdown pipe tables, inside <code class="docutils literal notranslate"><span class="pre">\table{contents}{caption}{label}</span></code>. They then work in Reveal, slide PDFs, PowerPoint, notes, Word and notebooks. A raw HTML <code class="docutils literal notranslate"><span class="pre">&lt;table&gt;</span></code> works only in HTML.</p>
+<div class="highlight-markdown notranslate"><div class="highlight"><pre><span></span>\table{\include{_ai/includes/embodiment-factors-computer-human-table.md}}{The caption.}{embodiment-factors-table}
+</pre></div>
+</div>
+<p>In Reveal and PowerPoint the caption goes in the speaker notes. In a slide PDF it is printed under the table, as <code class="docutils literal notranslate"><span class="pre">\figure</span></code> captions are.</p>
+<p>Rules that hold for pandoc 2.19 to 3.9:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Do</p></th>
+<th class="head"><p>Because</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Leave a blank line before the table, or put it in <code class="docutils literal notranslate"><span class="pre">\table</span></code></p></td>
+<td><p>Straight after a line of text it is read as part of the paragraph</p></td>
+</tr>
+<tr class="row-odd"><td><p>Keep each row on one source line</p></td>
+<td><p>A newline starts a new row. That rules out <code class="docutils literal notranslate"><span class="pre">\linebreak</span></code> and <code class="docutils literal notranslate"><span class="pre">\includejpg</span></code> in a cell</p></td>
+</tr>
+<tr class="row-even"><td><p>Use <code class="docutils literal notranslate"><span class="pre">\includediagram</span></code>, or <code class="docutils literal notranslate"><span class="pre">\includeimg{file.jpg}{width}</span></code>, for pictures</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">\includejpg</span></code>, <code class="docutils literal notranslate"><span class="pre">\includepng</span></code> and <code class="docutils literal notranslate"><span class="pre">\aligncenter</span></code> write a block, and pandoc empties a cell that holds one</p></td>
+</tr>
+<tr class="row-odd"><td><p>Use <code class="docutils literal notranslate"><span class="pre">\fragmentindex</span></code>, not <code class="docutils literal notranslate"><span class="pre">\fragmentdiv</span></code>, in a cell</p></td>
+<td><p>The same: the cell comes out empty in Reveal</p></td>
+</tr>
+<tr class="row-even"><td><p>Put pictures in the header row</p></td>
+<td><p>In a slide PDF, widths are a share of the column there, but of the whole slide in other rows</p></td>
+</tr>
+<tr class="row-odd"><td><p>Put a word beside each picture</p></td>
+<td><p>PowerPoint tables cannot hold pictures, so pandoc drops them</p></td>
+</tr>
+<tr class="row-even"><td><p>Set the number of dashes under each heading to the column widths you want</p></td>
+<td><p>Once any expanded row is longer than 72 characters, pandoc uses the dashes as relative widths</p></td>
+</tr>
+</tbody>
+</table>
+<p>In a notes PDF, use <code class="docutils literal notranslate"><span class="pre">\table</span></code> rather than <code class="docutils literal notranslate"><span class="pre">\figure</span></code> around a pipe table.</p>
 </section>
 <section id="colored-math-in-pptx">
 <h3>Colored math in PPTX<a class="headerlink" href="#colored-math-in-pptx" title="Link to this heading"></a></h3>
