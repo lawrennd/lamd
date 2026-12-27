@@ -194,11 +194,11 @@ Found while comparing decks. Pandoc 3.1.3 also writes invalid XML for maths in a
 
 ### Out of scope
 
-- **Template faults.** Found while testing, and better handled as a backlog bug:
+- **Template faults.** Found while testing, and since repaired: see `backlog/bugs/2026-12-27_pptx-faulty-reference-templates.md`.
   - `cambridge-reference.potx` and `judge-exec-reference.potx` give a deck that lists no slides;
   - `judge-exec-reference-2024.potx` stops pandoc on ordinary bullets with "Could not find a 0th placeholder of type obj".
 - Images inside a list item or `\slidesincremental`, which pandoc drops. Images inside a sentence are now kept.
-- Equations written as a bare `\begin{align}` without `$$`, which pandoc drops from PPTX.
+- Equations written as a bare `\begin{align}` without `$$`, which pandoc drops from PPTX. Since handled by the filter: see `backlog/bugs/2026-12-27_pptx-bare-equation-environments.md`.
 - `\table` captions. Reveal shows these on the slide and PPTX drops them, but the snippets use `\table` only four times.
 - Fonts and sizes, which the template sets.
 

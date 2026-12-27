@@ -21,7 +21,7 @@
 
 \define{\pptx{block}}{\block}
 
-\define{\includeyoutube{id}{width}{height}{start}{end}}{[![](https://img.youtube.com/vi/\id/0.jpg)](https://www.youtube.com/watch?v=\id\&t=\time)}
+\define{\includeyoutube{id}{width}{height}{start}{end}}{[![](https://img.youtube.com/vi/\id/0.jpg)](https://www.youtube.com/watch?v=\id\ifeq{\start}{}\else\&t=\start\endif)}
 \define{\includevimeo{id}{width}{height}{start}{end}}{[![](https://i.vimeocdn.com/video/\id_640x480.jpg)](https://vimeo.com/\id#t=\start)}
 
 <!-- PPTX: pandoc's texmath→OMML path cannot convert \color{...}{...} inside math.

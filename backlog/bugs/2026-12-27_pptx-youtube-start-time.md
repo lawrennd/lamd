@@ -1,7 +1,7 @@
 ---
 id: "2026-12-27_pptx-youtube-start-time"
 title: "YouTube links in PPTX lose their start time"
-status: "Proposed"
+status: "Completed"
 priority: "Low"
 created: "2026-12-27"
 last_updated: "2026-12-27"
@@ -36,9 +36,9 @@ The snippets use `\includeyoutube` 46 times. Ten of those give a start time; the
 
 ## Acceptance Criteria
 
-- [ ] `\includeyoutube{id}{600}{450}{130}{140}` links to `https://www.youtube.com/watch?v=id&t=130` in PPTX
-- [ ] With no start time, the link has no unexpanded macro in it, and preferably no `t=` at all
-- [ ] A test covers both cases
+- [x] `\includeyoutube{id}{600}{450}{130}{140}` links to `https://www.youtube.com/watch?v=id&t=130` in PPTX
+- [x] With no start time, the link has no unexpanded macro in it, and preferably no `t=` at all
+- [x] A test covers both cases
 
 ## Implementation Notes
 
@@ -53,3 +53,7 @@ Replacing `\time` with `\start` fixes the first case. With no start time it leav
 ### 2026-12-27
 
 Task created.
+
+### 2026-12-27 (Completed)
+
+The link uses `\start`, and leaves out `t=` when no start time is given.
