@@ -20,13 +20,14 @@ Further background is in [CIP-0010: Unified Diagram Path Resolution](../../cip/c
 
 Authoring uses the gpp macro `\diagramsDir` (set at preprocess time). Content refers to
 diagrams as `\diagramsDir/ml/foo000`, which becomes a path in generated markdown
-(for example `../slides/diagrams//ml/foo000.emf` for PPTX).
+(for example `/path/to/project/slides/diagrams/ml/foo000.emf` for PPTX: the resolver
+turns relative settings into absolute paths).
 
 | Consumer | What it needs | Typical anchor |
 |----------|---------------|----------------|
 | **Inkscape / make** | Build `foo.emf` from `foo.svg` | cwd when `make` runs (usually `_lamd/`) |
-| **pandoc** | Open the path embedded in markdown | `--resource-path` plus paths relative to cwd |
-| **dependencies** | List files for makefile prerequisites | Same as make (relative to cwd) |
+| **pandoc** | Open the path embedded in markdown | Absolute path from the resolver; `--resource-path` covers other relative paths |
+| **dependencies** | List files for makefile prerequisites | Same as make (resolved from cwd to an absolute path) |
 | **Published HTML** | Browser URL for `<img src="…">` | Web prefix resolved by `resolve_diagrams_web` (site `url` + `baseurl` plus `diagramsurl` / `diagramswebpath` / inferred path), not the filesystem |
 
 For local builds (pptx, docx, tex, …), paths resolve from the build cwd. The web
@@ -74,16 +75,18 @@ runs depends on the output format.
 **Filesystem resolution** (`resolve_diagrams_filesystem`) — used for local formats
 (pptx, docx, tex, …), by `dependencies`, and by `copy_web_diagrams.sh`:
 
-1. `--diagrams-dir` on the command line, if given (makefiles always pass
-   `--diagrams-dir $(DIAGRAMSDIR)`, which therefore wins).
-2. Otherwise `diagramsdir` from `_lamd.yml`, with environment variables expanded
-   and the result normalised against the build cwd.
+1. `--diagrams-dir` on the command line, if given (the pptx, docx and tex make rules
+   pass `--diagrams-dir $(DIAGRAMSDIR)`).
+2. Otherwise `diagramsdir` from `_lamd.yml`.
+
+Either way, environment variables are expanded and the result is normalised
+against the build cwd, giving an absolute path.
 
 **Web resolution** (`resolve_diagrams_web`) — used for `--to html` and
 `--to ipynb` only. The first match wins:
 
 1. `--diagrams-web-dir` on the command line, if given.
-2. `--diagrams-dir`, if given: the filesystem path is used as-is.
+2. `--diagrams-dir`, if given: resolved to an absolute **filesystem** path, as above.
 3. `diagramsurl`, if set: used **verbatim** as the full URL prefix.
    `diagramsdir` is *not* appended to it.
 4. `diagramswebpath`, if set: appended to `url` + `baseurl`.
@@ -93,11 +96,22 @@ runs depends on the output format.
 6. Otherwise, only the **basename** of `diagramsdir` is appended to
    `url` + `baseurl` (e.g. `diagrams`).
 
+Here “the repo root” means the **parent of the build cwd** (`_lamd/..`). It is not
+detected from git, so a build directory nested more deeply resolves differently.
+
+Which step applies depends on the make rule:
+
+| Output | Passes `--diagrams-dir`? | `\diagramsDir` becomes |
+|--------|-------------------------|------------------------|
+| Posts HTML, slides HTML, ipynb | No | Web prefix from steps 3–6 |
+| Notes HTML (`.notes.html`) | Yes | Absolute filesystem path (step 2), even if `diagramsurl` or `diagramswebpath` is set |
+
 Note the asymmetry the last two steps create: the web prefix is inferred from
-where `diagramsdir` sits, but the files themselves are always copied to
-`${SLIDESDIR}/diagrams/` (see `slidesdir` below). When `diagramsdir` points
-outside the repo, step 6 usually guesses wrong — set `diagramswebpath` or
-`diagramsurl` explicitly in that case.
+where `diagramsdir` sits, but for posts the files themselves are copied to
+`${SLIDESDIR}/diagrams/` (see `slidesdir` below). The two can disagree when
+`diagramsdir` is outside the repo, or when `slidesdir` is somewhere other than the
+matching directory in the repo. Set `diagramswebpath` or `diagramsurl` explicitly
+in those cases.
 
 ---
 
@@ -171,8 +185,13 @@ the copy destination, even though the sources live outside the repo.
 > `diagramswebpath` **nor** `diagramsurl` set, web resolution falls back to
 > the basename only. Published pages then reference
 > `https://example.org/course/diagrams/…` while `copy_web_diagrams.sh` has
-> copied the files to `slides/diagrams/` — the images 404. This is the most
-> common cause of “diagrams missing from the published site”.
+> copied the files to `slides/diagrams/` — the images 404. This is a common
+> cause of “diagrams missing from the published site”.
+>
+> The same can happen with `diagramsdir` **inside** the repo if `slidesdir`
+> points elsewhere (e.g. `slidesdir: $HOME/…/slides/`): the URL is inferred from
+> `diagramsdir`, but the files are copied under `slidesdir`. Check that the
+> inferred URL is where the copied files are actually served.
 
 ---
 
@@ -180,10 +199,11 @@ the copy destination, even though the sources live outside the repo.
 
 **Purpose:** Where **built slide HTML** is copied (`cp … ${SLIDESDIR}/…`) and a root
 for pandoc `--resource-path` (with `.` and `includes`). It is also the
-**destination parent for published diagrams**: `copy_web_diagrams.sh` always
-copies diagram files **to** `${SLIDESDIR}/diagrams/`, independent of how the
-HTML URL prefix is inferred. (`diagramsdir`, by contrast, is the copy
-**source**.)
+**destination parent for published diagrams**: the posts and Beamer slides rules
+call `copy_web_diagrams.sh` with `${SLIDESDIR}/diagrams/` as the target,
+independent of how the HTML URL prefix is inferred. The other rules in
+`make-tex.mk` copy to `${TEXDIR}/diagrams` instead. (`diagramsdir`, by contrast,
+is the copy **source**.)
 
 **Used by:**
 
@@ -191,7 +211,7 @@ HTML URL prefix is inferred. (`diagramsdir`, by contrast, is the copy
 |------|-----|
 | `make-slides.mk` | `cp ${BASE}.slides.html ${SLIDESDIR}/${OUT}.slides.html` |
 | `make-talk-flags.mk` | `PPTXFLAGS=… --resource-path .:$(INCLUDESDIR):$(SLIDESDIR)` |
-| `copy_web_diagrams.sh` | Copy destination: publish target `${SLIDESDIR}/diagrams/` under the slides tree |
+| `copy_web_diagrams.sh` | Copy destination for posts and Beamer slides: `${SLIDESDIR}/diagrams/` |
 
 **Relationship to diagrams:** In many projects, `diagramsdir` is **`slidesdir` +
 `diagrams/`** (e.g. `../slides/` + `diagrams/` → `../slides/diagrams/`). That keeps
@@ -208,7 +228,7 @@ makefile diagram rules or `dependencies`.
 **Purpose:** Where **generated** diagrams are written (e.g. manim, dynamic figures),
 via gpp `-DwriteDiagramsDir=…`.
 
-**Default:** `.` (often `_lamd/` itself).
+**Default:** `mdpp` falls back to `diagrams` (relative to the build cwd).
 
 **Distinct from `diagramsdir`:** `diagramsdir` is for checked-in SVG/EMF assets;
 `writediagramsdir` is for outputs produced during build.
@@ -261,13 +281,13 @@ These do not substitute for `diagramsdir`.
 
 1. **Authoring:** `\includediagram{\diagramsDir/ml/quadratic_basis000}{…}` in snippets.
 2. **dependencies batch** (with `--diagrams-dir $(DIAGRAMSDIR)`): lists
-   `../slides/diagrams//ml/quadratic_basis000.emf` as `pptxdiagrams` prerequisite.
-3. **make-figures.mk:** `../slides/diagrams//ml/quadratic_basis000.emf` built from
-   `.svg` via Inkscape.
+   `/path/to/project/slides/diagrams/ml/quadratic_basis000.emf` as `pptxdiagrams`
+   prerequisite.
+3. **make-figures.mk:** builds that `.emf` from the matching `.svg` via Inkscape.
 4. **mdpp** (`--diagrams-dir ../slides/diagrams/`): markdown contains
-   `![](../slides/diagrams//ml/quadratic_basis000.emf)`.
-5. **pandoc** (`--resource-path .:includes:../slides/`): resolves path from `_lamd/`
-   cwd; EMF must exist at that relative path.
+   `![](/path/to/project/slides/diagrams/ml/quadratic_basis000.emf)`.
+5. **pandoc** (`--resource-path .:includes:../slides/`): opens the EMF at that
+   absolute path, so it must already exist there.
 
 All five steps must agree on the same filesystem path for `\diagramsDir`.
 
