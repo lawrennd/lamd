@@ -39,6 +39,15 @@
 </div>
 <aside class="notes">\captionContents</aside>}
 
+\defeval{\table{contents}{captionContents}{label}}{<div class="table">
+<div class="table-frame figure-frame" id="\concat{\label}{-figure}">
+
+\contents
+
+</div>
+</div>
+<aside class="notes">\captionContents</aside>}
+
 \define{\startanimation{group}{start}{finish}{name}}{<div id="animation-\group" class="lamd-animation" role="region" aria-label="\name" data-animation-group="\group"><noscript><style>#animation-\group .animation-controls{display:none}#animation-\group .\group~.\group{display:none}</style></noscript><div class="animation-controls">
 \smalltext{\name} <input id="range-\group" type="range" min="\start" max="\finish" value="\start" aria-label="Frame slider for \name" aria-valuemin="\start" aria-valuemax="\finish" aria-valuenow="\start" onchange="typeof lamdSetDivs==='function'&&lamdSetDivs('\group')" oninput="typeof lamdSetDivs==='function'&&lamdSetDivs('\group')">
 <button type="button" onclick="typeof lamdPlusDivs==='function'&&lamdPlusDivs(-1,'\group');" aria-label="Previous frame">❮</button>

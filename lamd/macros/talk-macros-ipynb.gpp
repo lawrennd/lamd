@@ -36,6 +36,11 @@
 \contents
 
 Figure: <i>\captionContents</i>}
+
+\defeval{\table{contents}{captionContents}{label}}{
+\contents
+
+Table: <i>\captionContents</i>}
 \define{\includegooglebook{id}{page}}{\pythonblockstart
 import notutils as nu
 nu.display_google_book(id='\id', page='\page')

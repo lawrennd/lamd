@@ -124,6 +124,12 @@
 \define{\narration{text}}{}
 
 \define{\speakernotes{text}}{}
+
+<!-- Fragments step only in Reveal and manim. Elsewhere show their contents. -->
+\define{\fragment{text}{type}}{\text}
+\define{\fragmentgroup{text}{index}}{\text}
+\define{\fragmentindex{text}{type}{index}}{\text}
+\define{\fragmentdiv{contents}{number}{style}}{\contents}
 \define{\answer{text}{blankheight}}{}
 
 \define{\machinereviewlink}{}
