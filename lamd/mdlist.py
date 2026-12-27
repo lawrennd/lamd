@@ -441,7 +441,7 @@ def main() -> int:
         kwargs = remove_nan(entry.to_dict())
         if skip_empty_title and not kwargs.get("title"):
             continue
-        text += env.get_template(listtemplate + ext).render(**kwargs)
+        text += env.get_template(listtemplate + ext).render(kwargs)
         text += "\n"
 
     # Output the generated markdown

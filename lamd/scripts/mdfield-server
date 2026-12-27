@@ -21,9 +21,9 @@ fi
 if ! curl -s -f "$SERVER/api/health" > /dev/null 2>&1; then
     # Server not running, start it
     # Use explicit Python path if available, otherwise fall back to python3
-    PYTHON="${LAMD_PYTHON:-/opt/anaconda3/envs/py311/bin/python}"
+    PYTHON="${LAMD_PYTHON:-python3}"
     
-    if [ ! -x "$PYTHON" ]; then
+    if [ ! -x "$PYTHON" ] && ! command -v "$PYTHON" >/dev/null 2>&1; then
         PYTHON="python3"
     fi
     

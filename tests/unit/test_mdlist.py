@@ -587,24 +587,28 @@ def test_list_templates_render_without_reserved_with() -> None:
     template_dir = os.path.join(os.path.dirname(os.path.abspath(__import__("lamd").__file__)), "templates")
     env = Environment(loader=FileSystemLoader(template_dir))
     teaching = env.get_template("listteaching.md").render(
-        title="Advanced Data Science",
-        description="Part II unit.",
-        start=pd.Timestamp("2021-10-01"),
-        end=pd.Timestamp("2024-12-10"),
-        collaborators=[{"given": "Ada", "family": "Lovelace"}],
+        {
+            "title": "Advanced Data Science",
+            "description": "Part II unit.",
+            "start": pd.Timestamp("2021-10-01"),
+            "end": pd.Timestamp("2024-12-10"),
+            "collaborators": [{"given": "Ada", "family": "Lovelace"}],
+        }
     )
     assert "Advanced Data Science" in teaching
     assert "Ada Lovelace" in teaching
-    person = env.get_template("liststudent.md").render(given="Ada", family="Lovelace")
+    person = env.get_template("liststudent.md").render({"given": "Ada", "family": "Lovelace"})
     assert "Ada Lovelace" in person
     grant = env.get_template("listgrant.md").render(
-        title="Example Grant",
-        currency="£",
-        amount=100,
-        start=pd.Timestamp("2016-01-01"),
-        end=pd.Timestamp("2020-12-31"),
-        funders="EPSRC",
-        role="PI",
+        {
+            "title": "Example Grant",
+            "currency": "£",
+            "amount": 100,
+            "start": pd.Timestamp("2016-01-01"),
+            "end": pd.Timestamp("2020-12-31"),
+            "funders": "EPSRC",
+            "role": "PI",
+        }
     )
     assert "2016" in grant
     assert "1970" not in grant
