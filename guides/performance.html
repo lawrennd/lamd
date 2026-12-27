@@ -61,6 +61,7 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#batching">Batching</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#git-update-caching">Git update caching</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#mdpp-start-up"><code class="docutils literal notranslate"><span class="pre">mdpp</span></code> start-up</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#compressed-cips">Compressed CIPs</a></li>
 </ul>
 </li>
@@ -129,6 +130,11 @@
 <section id="git-update-caching">
 <h2>Git update caching<a class="headerlink" href="#git-update-caching" title="Link to this heading"></a></h2>
 <p>Builds sometimes consult git repositories for dependency updates (snippets, bibliographies, etc.). To avoid contacting remotes on every build, LaMD uses a caching strategy so repeated builds don’t repeatedly pay remote-check overhead.</p>
+</section>
+<section id="mdpp-start-up">
+<h2><code class="docutils literal notranslate"><span class="pre">mdpp</span></code> start-up<a class="headerlink" href="#mdpp-start-up" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">mdpp</span></code> needs lynguine only to read its configuration. With a lynguine that includes lynguine CIP-0041, it starts without loading pandas, which cuts a typical run from about 0.5 s to 0.1 s. Earlier versions still work, at the old speed.</p>
+<p><code class="docutils literal notranslate"><span class="pre">gpp</span></code> itself takes about 0.01 s per run, so a faster preprocessor would make little difference. See <a class="reference external" href="https://github.com/lawrennd/lamd/blob/main/cip/cip001F.md">CIP-001F</a>.</p>
 </section>
 <section id="compressed-cips">
 <h2>Compressed CIPs<a class="headerlink" href="#compressed-cips" title="Link to this heading"></a></h2>
