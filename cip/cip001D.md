@@ -5,6 +5,7 @@ id: "001D"
 last_updated: "2026-12-27"
 status: "Implemented"
 branch: "cip001D-python-312-liquid3"
+github_prs: [48]
 compressed: false
 related_requirements: []
 related_cips: []
