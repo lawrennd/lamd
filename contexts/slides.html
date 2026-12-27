@@ -63,6 +63,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#tips">Tips</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#how-pptx-arranges-a-slide">How PPTX arranges a slide</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#colored-math-in-pptx">Colored math in PPTX</a></li>
 </ul>
 </li>
@@ -616,6 +617,46 @@ the same <code class="docutils literal notranslate"><span class="pre">group</spa
 <li><p>Put figure widgets behind <code class="docutils literal notranslate"><span class="pre">\includescript</span></code>; put Reveal chrome / ambient animation in
 <code class="docutils literal notranslate"><span class="pre">slide_setup</span></code> (see JavaScript tracks above) — do not put deck setup in <code class="docutils literal notranslate"><span class="pre">slidesheader</span></code></p></li>
 </ol>
+<section id="how-pptx-arranges-a-slide">
+<h3>How PPTX arranges a slide<a class="headerlink" href="#how-pptx-arranges-a-slide" title="Link to this heading"></a></h3>
+<p>PowerPoint decks follow the Reveal slides: what sits under one title in Reveal stays under that title, and what Reveal puts in the speaker notes goes in the PowerPoint notes. Pandoc would otherwise start an untitled slide after every picture or table, so <code class="docutils literal notranslate"><span class="pre">includes/pptx-slide-layout.lua</span></code> rearranges each slide first (CIP-001D).</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>On the slide</p></th>
+<th class="head"><p>In PowerPoint</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Text, then a figure</p></td>
+<td><p>Text on the left, figure on the right</p></td>
+</tr>
+<tr class="row-odd"><td><p>A picture, then one paragraph</p></td>
+<td><p>The paragraph goes underneath the picture</p></td>
+</tr>
+<tr class="row-even"><td><p>A figure with other text after it</p></td>
+<td><p>Text on the left, figure on the right</p></td>
+</tr>
+<tr class="row-odd"><td><p>Two figures</p></td>
+<td><p>Side by side</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">\columns</span></code></p></td>
+<td><p>Two columns; text before or after joins a column that has no figure</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">\threeColumns</span></code></p></td>
+<td><p>Two columns, then the third on a second slide</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">\newframe</span></code> animation frames</p></td>
+<td><p>One slide per frame, with any other text repeated</p></td>
+</tr>
+<tr class="row-odd"><td><p>Anything else with several figures</p></td>
+<td><p>One slide per figure</p></td>
+</tr>
+</tbody>
+</table>
+<p>Where one slide becomes several, each has the title. <code class="docutils literal notranslate"><span class="pre">\figure</span></code> captions, <code class="docutils literal notranslate"><span class="pre">\speakernotes</span></code> and <code class="docutils literal notranslate"><span class="pre">\narration</span></code> go in the speaker notes, where maths shows as its LaTeX source.</p>
+<p>Maths in a table shows as plain text (<code class="docutils literal notranslate"><span class="pre">λ</span></code>, <code class="docutils literal notranslate"><span class="pre">x²</span></code>, <code class="docutils literal notranslate"><span class="pre">a/b</span></code>), because pandoc writes a file PowerPoint cannot open cleanly if it is left as an equation. The same applies to maths in a slide title with pandoc older than 3.5.</p>
+<p>Pictures inside a list item or <code class="docutils literal notranslate"><span class="pre">\slidesincremental</span></code> are dropped by pandoc. Leave a blank line and no indent before a figure that follows a list.</p>
+</section>
 <section id="colored-math-in-pptx">
 <h3>Colored math in PPTX<a class="headerlink" href="#colored-math-in-pptx" title="Link to this heading"></a></h3>
 <p>PowerPoint output converts display math through pandoc’s TeX→OMML converter. That path
