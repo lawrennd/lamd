@@ -3,7 +3,7 @@ author: "Neil D. Lawrence"
 created: "2026-12-27"
 id: "001F"
 last_updated: "2026-12-27"
-status: "Proposed"
+status: "Implemented"
 branch: "cip001F-mdpp-startup"
 compressed: false
 related_requirements: ["0005"]
@@ -26,9 +26,9 @@ title: "Start mdpp without loading pandas"
 ## Status
 
 - [x] Proposed - Initial idea documented
-- [ ] Accepted - Approved, ready to start work
-- [ ] In Progress - Actively being implemented
-- [ ] Implemented - Work complete, awaiting verification
+- [x] Accepted - Approved, ready to start work
+- [x] In Progress - Actively being implemented
+- [x] Implemented - Work complete, awaiting verification
 - [ ] Closed - Verified and complete
 - [ ] Rejected - Will not be implemented (add reason, use superseded_by if replaced)
 - [ ] Deferred - Postponed (use blocked_by field to indicate blocker)
@@ -124,11 +124,24 @@ locked lynguine and lynguine `main`.
 
 ## Implementation Status
 
-- [ ] Direct import
-- [ ] Start-up test
-- [ ] Output and timing comparison
-- [ ] Performance guide
+- [x] Direct import
+- [x] Start-up test
+- [x] Output and timing comparison
+- [x] Performance guide
 - [ ] `poetry.lock` moved to a lynguine that includes CIP-0041
+
+## Progress Updates
+
+### 2026-12-27
+
+Implemented on `cip001F-mdpp-startup`. Compared with `main` of both
+repositories, on the CIP-001E lock (Python 3.12), for 66 talks in three
+formats (198 runs):
+
+- Median `mdpp` time fell from 0.61 s to 0.10 s with lynguine CIP-0041.
+- Output was byte-identical in every run, once install paths were normalised.
+
+The lock file moves once lynguine CIP-0041 is on `main`.
 
 ## References
 

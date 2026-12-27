@@ -34,6 +34,12 @@ These reduce redundant parsing/scanning and can significantly improve build time
 
 Builds sometimes consult git repositories for dependency updates (snippets, bibliographies, etc.). To avoid contacting remotes on every build, LaMD uses a caching strategy so repeated builds don’t repeatedly pay remote-check overhead.
 
+## `mdpp` start-up
+
+`mdpp` needs lynguine only to read its configuration. With a lynguine that includes lynguine CIP-0041, it starts without loading pandas, which cuts a typical run from about 0.5 s to 0.1 s. Earlier versions still work, at the old speed.
+
+`gpp` itself takes about 0.01 s per run, so a faster preprocessor would make little difference. See [CIP-001F](https://github.com/lawrennd/lamd/blob/main/cip/cip001F.md).
+
 ## Compressed CIPs
 
 This page compresses the stable outcomes from:
