@@ -85,7 +85,10 @@ ${BASE}.tex: ${BASE}.tex.markdown
 ${BASE}.slides.tex: ${BASE}.slides.tex.markdown ${TEXDEPS}
 	pandoc -s -t beamer --slide-level 2 \
 		${CITEFLAGS} \
+		--lua-filter ${INCLUDESDIR}/drop-leading-definitions.lua \
+		-B ${INCLUDESDIR}/beamer-definitions-begin.tex \
 		-B ${INCLUDESDIR}/${NOTATION} \
+		-B ${INCLUDESDIR}/beamer-definitions-end.tex \
 		-o ${BASE}.slides.tex \
 		${BASE}.slides.tex.markdown
 	${SCRIPTDIR}/copy_web_diagrams.sh ${VERBOSE:+--verbose} ${BASE}.md texdiagrams ${SLIDESDIR}/diagrams ${SLIDESDIR} ${DIAGRAMSDIR} ${SNIPPETSDIR}
