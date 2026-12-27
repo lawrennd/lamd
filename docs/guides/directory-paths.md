@@ -5,9 +5,18 @@ LaMD projects declare several directory fields in `_lamd.yml`. They look interch
 relative to a **different anchor**. Mixing them up is the usual cause of “the file was
 built but pandoc cannot find it” failures.
 
-This guide documents **current field semantics** (as implemented in `mdpp`,
-`dependencies`, makefiles, and `copy_web_diagrams.sh`). Planned changes are described
-in [CIP-0010: Unified Diagram Path Resolution](../../cip/cip0010.md).
+This guide documents **current field semantics**. Since CIP-0010, diagram path
+resolution lives in one place — `lamd/paths.py` — and is used by `mdpp`,
+`dependencies`, the makefiles, and `copy_web_diagrams.sh`. The key change from the
+older behaviour is that **filesystem paths and web URLs are resolved separately**:
+
+* `diagramsdir` is **filesystem-only**. It never becomes a URL by concatenation.
+* The web prefix for published HTML is resolved on its own
+  (`resolve_diagrams_web` in `lamd/paths.py`), from `diagramsurl`,
+  `diagramswebpath`, or the position of `diagramsdir` relative to the repo —
+  see [How `\diagramsDir` is resolved](#how-diagramsdir-is-resolved).
+
+Further background is in [CIP-0010: Unified Diagram Path Resolution](../../cip/cip0010.md).
 
 Authoring uses the gpp macro `\diagramsDir` (set at preprocess time). Content refers to
 diagrams as `\diagramsDir/ml/foo000`, which becomes a path in generated markdown
@@ -18,10 +27,10 @@ diagrams as `\diagramsDir/ml/foo000`, which becomes a path in generated markdown
 | **Inkscape / make** | Build `foo.emf` from `foo.svg` | cwd when `make` runs (usually `_lamd/`) |
 | **pandoc** | Open the path embedded in markdown | `--resource-path` plus paths relative to cwd |
 | **dependencies** | List files for makefile prerequisites | Same as make (relative to cwd) |
-| **Published HTML** | Browser URL for `<img src="…">` | Site root (`url` + `baseurl`), not the filesystem |
+| **Published HTML** | Browser URL for `<img src="…">` | Web prefix resolved by `resolve_diagrams_web` (site `url` + `baseurl` plus `diagramsurl` / `diagramswebpath` / inferred path), not the filesystem |
 
-For local builds (pptx, docx, tex, …), paths resolve from the build cwd. `baseurl`
-affects `\diagramsDir` only when `mdpp --to html` or `mdpp --to ipynb`.
+For local builds (pptx, docx, tex, …), paths resolve from the build cwd. The web
+resolution below applies only when `mdpp --to html` or `mdpp --to ipynb`.
 
 ---
 
@@ -57,46 +66,70 @@ which is not where SVG sources live.
 
 ---
 
+## How `\diagramsDir` is resolved
+
+`mdpp` sets the gpp macro `-DdiagramsDir=…` from `lamd/paths.py`. Which resolver
+runs depends on the output format.
+
+**Filesystem resolution** (`resolve_diagrams_filesystem`) — used for local formats
+(pptx, docx, tex, …), by `dependencies`, and by `copy_web_diagrams.sh`:
+
+1. `--diagrams-dir` on the command line, if given (makefiles always pass
+   `--diagrams-dir $(DIAGRAMSDIR)`, which therefore wins).
+2. Otherwise `diagramsdir` from `_lamd.yml`, with environment variables expanded
+   and the result normalised against the build cwd.
+
+**Web resolution** (`resolve_diagrams_web`) — used for `--to html` and
+`--to ipynb` only. The first match wins:
+
+1. `--diagrams-web-dir` on the command line, if given.
+2. `--diagrams-dir`, if given: the filesystem path is used as-is.
+3. `diagramsurl`, if set: used **verbatim** as the full URL prefix.
+   `diagramsdir` is *not* appended to it.
+4. `diagramswebpath`, if set: appended to `url` + `baseurl`.
+5. If `diagramsdir` resolves to a directory **inside the repo**, its path
+   relative to the repo root is appended to `url` + `baseurl`
+   (e.g. `slides/diagrams`).
+6. Otherwise, only the **basename** of `diagramsdir` is appended to
+   `url` + `baseurl` (e.g. `diagrams`).
+
+Note the asymmetry the last two steps create: the web prefix is inferred from
+where `diagramsdir` sits, but the files themselves are always copied to
+`${SLIDESDIR}/diagrams/` (see `slidesdir` below). When `diagramsdir` points
+outside the repo, step 6 usually guesses wrong — set `diagramswebpath` or
+`diagramsurl` explicitly in that case.
+
+---
+
 ## Field reference
 
 ### `diagramsdir`
 
 **Purpose:** Directory containing diagram **sources and converted assets** (SVG, EMF,
-PDF, PNG) that macros reference via `\diagramsDir`.
+PDF, PNG) that macros reference via `\diagramsDir`. It is a **filesystem path
+only** — since CIP-0010 it is never treated as, or concatenated into, a URL
+(`lamd/paths.py` warns if it looks like one).
 
 **Used by:**
 
 | Tool | How |
 |------|-----|
-| `mdpp` | Sets gpp `-DdiagramsDir=…` (see dual behaviour below) |
+| `mdpp` | Sets gpp `-DdiagramsDir=…`: filesystem resolution for local formats; an input to web resolution for html/ipynb (see above) |
 | `dependencies` | Substitutes `\diagramsDir` when scanning `\includediagram{…}` |
 | Make (`PPTXDEPS`, `DOCXDEPS`, …) | Inkscape rules build `$(DIAGRAMSDIR)/…/*.emf` from `.svg` |
-| `copy_web_diagrams.sh` | Locates source files to copy into publish trees |
+| `copy_web_diagrams.sh` | The copy **source**: locates source files to copy into publish trees |
 
-**Dual behaviour in `mdpp`** (`lamd/mdpp.py`):
-
-```python
-url = diagramsurl or (url + baseurl)
-diagrams_dir = url + diagramsdir          # when --to html or ipynb
-diagrams_dir = diagramsdir              # when --to pptx, docx, tex, …
-# Makefile always passes --diagrams-dir $(DIAGRAMSDIR), overriding the above
-```
-
-- **Local formats (pptx, docx, tex, …):** `\diagramsDir` is the filesystem path from
-  config (or `--diagrams-dir`). Must be valid from `_lamd/` cwd.
-- **HTML / ipynb:** `\diagramsDir` becomes a **URL prefix** unless `--diagrams-dir`
-  overrides it. Prefer explicit `diagramsurl` when the published path differs from the
-  filesystem layout.
-
-**Not the same as:** `slidesdir` (outputs and resource-path only), `writediagramsdir`
-(generated diagrams), or `baseurl` alone.
+**Not the same as:** `slidesdir` (outputs, resource-path, and copy **destination**
+parent), `writediagramsdir` (generated diagrams), or `baseurl` alone.
 
 ---
 
 ### `diagramsurl` (optional)
 
-**Purpose:** Override the URL prefix used for `\diagramsDir` in HTML/ipynb when
-`url + baseurl + diagramsdir` would be wrong.
+**Purpose:** Override the URL prefix used for `\diagramsDir` in HTML/ipynb.
+When set, it is used **verbatim** — nothing is appended to it, and in
+particular `diagramsdir` is *not* a suffix of it. Set it to the full prefix,
+including the diagrams directory itself.
 
 **Example:** site at `https://example.org/course/` with diagrams served at
 `https://example.org/course/slides/diagrams/`:
@@ -104,18 +137,53 @@ diagrams_dir = diagramsdir              # when --to pptx, docx, tex, …
 ```yaml
 url: https://example.org/
 baseurl: course/
-diagramsurl: https://example.org/course/slides/
-diagramsdir: diagrams/    # URL suffix after diagramsurl, or filesystem path for local builds
+diagramsurl: https://example.org/course/slides/diagrams/
+diagramsdir: ../slides/diagrams/    # filesystem path for local builds; not part of the URL
 ```
 
-If unset, `mdpp` uses `url + baseurl` as the URL prefix.
+If unset, the web prefix is inferred from `diagramswebpath` or from
+`diagramsdir` (steps 4–6 of web resolution above).
+
+---
+
+### `diagramswebpath` (optional)
+
+**Purpose:** The path segment appended to `url` + `baseurl` to form the web
+prefix for `\diagramsDir`, when `diagramsurl` is not set. Use it when the
+published location of the diagrams differs from what would be inferred from
+`diagramsdir` — in particular when `diagramsdir` is a shared library outside
+the repo.
+
+**Example:** diagrams live in a shared library, but are published (copied)
+under the course site's `slides/diagrams/`:
+
+```yaml
+url: https://example.org/
+baseurl: course/
+diagramsdir: $HOME/lawrennd/slides/diagrams/
+diagramswebpath: slides/diagrams/
+```
+
+The web prefix becomes `https://example.org/course/slides/diagrams`, matching
+the copy destination, even though the sources live outside the repo.
+
+> **Warning:** with `diagramsdir: $HOME/…/diagrams/` and **neither**
+> `diagramswebpath` **nor** `diagramsurl` set, web resolution falls back to
+> the basename only. Published pages then reference
+> `https://example.org/course/diagrams/…` while `copy_web_diagrams.sh` has
+> copied the files to `slides/diagrams/` — the images 404. This is the most
+> common cause of “diagrams missing from the published site”.
 
 ---
 
 ### `slidesdir`
 
 **Purpose:** Where **built slide HTML** is copied (`cp … ${SLIDESDIR}/…`) and a root
-for pandoc `--resource-path` (with `.` and `includes`).
+for pandoc `--resource-path` (with `.` and `includes`). It is also the
+**destination parent for published diagrams**: `copy_web_diagrams.sh` always
+copies diagram files **to** `${SLIDESDIR}/diagrams/`, independent of how the
+HTML URL prefix is inferred. (`diagramsdir`, by contrast, is the copy
+**source**.)
 
 **Used by:**
 
@@ -123,7 +191,7 @@ for pandoc `--resource-path` (with `.` and `includes`).
 |------|-----|
 | `make-slides.mk` | `cp ${BASE}.slides.html ${SLIDESDIR}/${OUT}.slides.html` |
 | `make-talk-flags.mk` | `PPTXFLAGS=… --resource-path .:$(INCLUDESDIR):$(SLIDESDIR)` |
-| `copy_web_diagrams.sh` | Second argument pair: publish target under slides tree |
+| `copy_web_diagrams.sh` | Copy destination: publish target `${SLIDESDIR}/diagrams/` under the slides tree |
 
 **Relationship to diagrams:** In many projects, `diagramsdir` is **`slidesdir` +
 `diagrams/`** (e.g. `../slides/` + `diagrams/` → `../slides/diagrams/`). That keeps
@@ -155,7 +223,7 @@ via gpp `-DwriteDiagramsDir=…`.
 
 | Tool | How |
 |------|-----|
-| `mdpp` | Prefix for `\diagramsDir` when `--to html` or `--to ipynb` (unless `diagramsurl`) |
+| `mdpp` | Combined with `diagramswebpath` (or the inferred diagrams path) to form the web prefix for `\diagramsDir` when `--to html` or `--to ipynb`, unless `diagramsurl` overrides it |
 | `flags post` | `edit_url` metadata for GitHub edit links |
 
 **Not used by:** pptx/docx build, inkscape conversion, or `dependencies batch` (local
@@ -215,8 +283,11 @@ When diagram paths fail, verify in order:
    same `.emf` paths that appear in `*.slides.pptx.markdown`?
 4. **Regenerate:** After changing `_lamd.yml`, run `maketalk` again so the makefile
    picks up new `DIAGRAMSDIR` / `PPTXDEPS`.
-5. **HTML only:** If slides render locally but not on the site, check `url` / `baseurl`
-   / `diagramsurl`, not `diagramsdir` alone.
+5. **HTML only:** If slides render locally but not on the site, work through the
+   web resolution order: is `diagramsurl` set (it is used verbatim)? Is
+   `diagramsdir` inside the repo (its repo-relative path is used) or outside
+   it (only its basename is used — set `diagramswebpath` to match the copy
+   destination under `slidesdir`)?
 
 ---
 
@@ -224,4 +295,3 @@ When diagram paths fail, verify in order:
 
 - [Slides context](../contexts/slides.md) — `\includediagram` and reveal.js
 - [CIP-0010: Unified Diagram Path Resolution](../../cip/cip0010.md)
-- [Macro-aware diagram extraction](../../backlog/features/2026-08-09_macro-aware-diagram-dependency-extraction.md) — `\define` + `\concat` in diagram paths (lynguine)
