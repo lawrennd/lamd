@@ -394,6 +394,27 @@ FoilTeX is not a LaMD engine. Compare reconstructed courses on content, not 2006
 6. Put figure widgets behind `\includescript`; put Reveal chrome / ambient animation in
    `slide_setup` (see JavaScript tracks above) — do not put deck setup in `slidesheader`
 
+### How PPTX arranges a slide
+
+PowerPoint decks follow the Reveal slides: what sits under one title in Reveal stays under that title, and what Reveal puts in the speaker notes goes in the PowerPoint notes. Pandoc would otherwise start an untitled slide after every picture or table, so `includes/pptx-slide-layout.lua` rearranges each slide first (CIP-001D).
+
+| On the slide | In PowerPoint |
+|---|---|
+| Text, then a figure | Text on the left, figure on the right |
+| A picture, then one paragraph | The paragraph goes underneath the picture |
+| A figure with other text after it | Text on the left, figure on the right |
+| Two figures | Side by side |
+| `\columns` | Two columns; text before or after joins a column that has no figure |
+| `\threeColumns` | Two columns, then the third on a second slide |
+| `\newframe` animation frames | One slide per frame, with any other text repeated |
+| Anything else with several figures | One slide per figure |
+
+Where one slide becomes several, each has the title. `\figure` captions, `\speakernotes` and `\narration` go in the speaker notes, where maths shows as its LaTeX source.
+
+Maths in a table shows as plain text (`λ`, `x²`, `a/b`), because pandoc writes a file PowerPoint cannot open cleanly if it is left as an equation. The same applies to maths in a slide title with pandoc older than 3.5.
+
+Pictures inside a list item or `\slidesincremental` are dropped by pandoc. Leave a blank line and no indent before a figure that follows a list.
+
 ### Colored math in PPTX
 
 PowerPoint output converts display math through pandoc's TeX→OMML converter. That path

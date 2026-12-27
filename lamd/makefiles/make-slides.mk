@@ -20,5 +20,6 @@ ${BASE}.pptx: ${BASE}.slides.pptx.markdown
 	pandoc  -t pptx \
 		-o $@ $< \
 		${PPTXFLAGS} \
+		--lua-filter ${INCLUDESDIR}/pptx-slide-layout.lua \
 		${CITEFLAGS} \
 		${SLIDEFLAGS}
