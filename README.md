@@ -60,7 +60,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/lawrennd/lamd/main/scrip
 ## Dependencies
 
 LaMD requires:
-- Python 3.11 or higher
+- Python 3.12 or higher
 - gpp preprocessor
 - Pandoc (for document conversion)
 - Additional Python packages (installed automatically):

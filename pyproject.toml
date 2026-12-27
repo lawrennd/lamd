@@ -17,14 +17,14 @@ include = [
 ]
 
 [tool.poetry.dependencies]
-python = ">=3.11,<4.0"
+python = ">=3.12,<4.0"
 # Must match referia's transitive lynguine source (branch=main); a pinned rev
 # conflicts with that git ref and breaks `poetry install` in CI.
 lynguine = { git = "https://github.com/lawrennd/lynguine.git", branch = "main" }
 python-frontmatter = "*"
 pandas = "*"
 python-liquid = "*"
-referia = { git = "https://github.com/lawrennd/referia.git", rev = "000328a14625a57de4bf791d103ac07cde78e7b7" }
+referia = { git = "https://github.com/lawrennd/referia.git", rev = "a8abc27e29ada11b763f7069e9cfd9fc69b97070" }
 gspread-pandas = ">=4.0.0,<5"
 
 [tool.poetry.group.dev.dependencies]
@@ -110,7 +110,7 @@ per-file-ignores = [
 ]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 exclude = ["lamd/tests/fixtures/"]
 warn_return_any = true
 warn_unused_configs = true
