@@ -415,7 +415,7 @@ Maths in a table shows as plain text (`λ`, `x²`, `a/b`), because pandoc writes
 
 Equation environments such as `align` work with or without `$$` around them. An equation pandoc cannot convert shows as its LaTeX source.
 
-Any `.potx` used as a template must hold at least one slide, and needs layouts named "Title Slide" (with subtitle and date placeholders), "Section Header", "Title and Content", "Two Content", "Comparison", "Content with Caption" and "Blank". `scripts/repair_reference_potx.py` shows how the bundled Cambridge and Judge exec templates were brought into line.
+Any `.potx` used as a template must hold at least one slide, and needs layouts named "Title Slide" (with subtitle and date placeholders), "Section Header", "Title and Content", "Two Content", "Comparison", "Content with Caption" and "Blank". It must have one slide master and no handout master, tags, comments or custom data: pandoc leaves broken links to them, and PowerPoint will not open the deck. `scripts/repair_reference_potx.py` shows how the bundled Cambridge and Judge exec templates were brought into line.
 
 Pictures inside a list item or `\slidesincremental` are dropped by pandoc. Leave a blank line and no indent before a figure that follows a list.
 

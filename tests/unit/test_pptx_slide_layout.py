@@ -1,5 +1,6 @@
 """PowerPoint slides keep their title, text, figures and notes together (CIP-001D)."""
 
+import posixpath
 import re
 import shutil
 import subprocess
@@ -40,9 +41,23 @@ def _words(element: ElementTree.Element) -> str:
     return " / ".join(p for p in paragraphs if p.strip())
 
 
+def _broken_links(package: zipfile.ZipFile) -> List[str]:
+    """Links to parts that are not in the deck. PowerPoint will not open a deck with any."""
+    names, broken = set(package.namelist()), []
+    for name in sorted(n for n in names if n.endswith(".rels")):
+        folder = posixpath.dirname(posixpath.dirname(name))
+        for link in ElementTree.fromstring(package.read(name)):
+            target = link.get("Target") or ""
+            path = target[1:] if target.startswith("/") else posixpath.normpath(posixpath.join(folder, target))
+            if link.get("TargetMode") != "External" and path not in names:
+                broken.append(f"{name}: {target}")
+    return broken
+
+
 def _read(deck: Path) -> List[Slide]:
-    """Read the slides in order, which also checks that every part is valid XML."""
+    """Read the slides in order, and check that every part is valid XML and every link works."""
     with zipfile.ZipFile(deck) as package:
+        assert _broken_links(package) == []
         parts = {n: ElementTree.fromstring(package.read(n)) for n in package.namelist() if n.endswith((".xml", ".rels"))}
     targets = {r.get("Id"): r.get("Target") for r in parts["ppt/_rels/presentation.xml.rels"]}
     slides = []
@@ -306,6 +321,8 @@ date: 2026-12-27
 
 {PICTURE}
 
+{_notes("spoken")}
+
 ## Columns
 
 {_columns("three", PICTURE)}
@@ -314,6 +331,12 @@ date: 2026-12-27
 
 {_columns(f"four{chr(10)}{chr(10)}{PICTURE}", f"five{chr(10)}{chr(10)}{PICTURE}")}
 """
+
+
+@pytest.mark.parametrize("template", sorted(path.name for path in (LAMD / "includes").glob("*.potx")))
+def test_templates_have_no_broken_links(template: str) -> None:
+    with zipfile.ZipFile(LAMD / "includes" / template) as package:
+        assert _broken_links(package) == []
 
 
 @needs_pandoc
@@ -336,6 +359,7 @@ def test_every_template_works(tmp_path: Path, template: str) -> None:
         "Comparison",
     ]
     assert [slide.pictures for slide in slides] == [0, 0, 0, 1, 1, 1, 2]
+    assert "spoken" in slides[4].notes
     everything = " ".join(slide.text for slide in slides)
     assert all(word in everything for word in ("Talk", "Author", "2026-12-27", "one", "two", "three", "four", "five"))
     # Pandoc writes an empty shape where a template has no matching placeholder.

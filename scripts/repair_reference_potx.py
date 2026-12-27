@@ -3,9 +3,11 @@
 Repair the PowerPoint templates that pandoc could not use as a reference doc.
 
 Pandoc needs a template to hold at least one slide, and to have layouts with
-certain names and content placeholders. This adds what is missing and leaves
-every other part of the template, including its existing layouts, as it was.
-Running it again changes nothing.
+certain names and content placeholders. It also copies only some parts of a
+template but keeps the links to the rest, and PowerPoint will not open a deck
+with a broken link. This adds what is missing, removes the parts pandoc would
+leave behind, and keeps everything else as it was. Running it again changes
+nothing.
 
 Usage:
     python3 scripts/repair_reference_potx.py
@@ -97,6 +99,68 @@ class Template:
 
     def next_part(self, stem: str) -> str:
         return next(f"{stem}{n}.xml" for n in range(1, 10000) if f"{stem}{n}.xml" not in self.parts)
+
+    def targets(self, part: str) -> Dict[str, Tuple[str, str]]:
+        """The kind and path of each part that this one links to, by id."""
+        folder, base = posixpath.split(part)
+        name = posixpath.join(folder, "_rels", f"{base}.rels")
+        links = {}
+        for link in self.read(name) if name in self.parts else ():
+            if link.get("TargetMode") != "External":
+                target = link.get("Target")
+                path = target[1:] if target.startswith("/") else posixpath.normpath(posixpath.join(folder, target))
+                links[link.get("Id")] = (link.get("Type").rsplit("/", 1)[-1], path)
+        return links
+
+    def drop_link(self, part: str, identifier: str) -> None:
+        """Remove a link and whatever uses it."""
+        folder, base = posixpath.split(part)
+        name = f"{folder}/_rels/{base}.rels"
+        links = self.read(name)
+        for link in [link for link in links if link.get("Id") == identifier]:
+            links.remove(link)
+        self.write(name, links)
+        root = self.read(part)
+        for user in [element for element in root.iter() if element.get(f"{R}id") == identifier]:
+            parent = user.getparent()
+            parent.remove(user)
+            if len(parent) == 0 and etree.QName(parent).localname in ("custDataLst", "handoutMasterIdLst"):
+                parent.getparent().remove(parent)
+        self.write(part, root)
+
+    def drop_what_pandoc_loses(self) -> None:
+        """Remove links to parts that pandoc does not copy, then the parts."""
+        copied = r"ppt/(presentation|slideMasters/slideMaster1|notesMasters/notesMaster1|slideLayouts/slideLayout\d+)\.xml"
+        dropped = False
+        for part in [name for name in self.order if re.fullmatch(copied, name)]:
+            for identifier, (kind, path) in self.targets(part).items():
+                second_master = kind == "slideMaster" and path != "ppt/slideMasters/slideMaster1.xml"
+                if part.startswith("ppt/slideLayouts") and second_master:
+                    continue  # Goes with its master, below.
+                if second_master or kind in ("handoutMaster", "customXml", "commentAuthors", "tags"):
+                    self.drop_link(part, identifier)
+                    dropped = True
+        if dropped:
+            self.drop_unreachable()
+
+    def drop_unreachable(self) -> None:
+        seen = {"[Content_Types].xml", "_rels/.rels"}
+        waiting = [path for _, path in self.targets("").values()]
+        while waiting:
+            part = waiting.pop()
+            if part in seen or part not in self.parts:
+                continue
+            seen.add(part)
+            folder, base = posixpath.split(part)
+            seen.add(f"{folder}/_rels/{base}.rels")
+            waiting += [path for _, path in self.targets(part).values()]
+        types = self.read("[Content_Types].xml")
+        for name in [name for name in self.order if name not in seen]:
+            self.order.remove(name)
+            del self.parts[name]
+            for override in [o for o in types if o.get("PartName") == f"/{name}"]:
+                types.remove(override)
+        self.write("[Content_Types].xml", types)
 
     # Layouts
 
@@ -300,6 +364,7 @@ def cambridge_caption(layout: etree._Element) -> None:
 
 
 def repair_cambridge(template: Template) -> None:
+    template.drop_what_pandoc_loses()
     template.edit_layout("Title Slide", cambridge_title)
     template.edit_layout("Section Header", cambridge_section)
     template.edit_layout("Title and Content", cambridge_content)
@@ -311,6 +376,7 @@ def repair_cambridge(template: Template) -> None:
 
 
 def repair_judge(template: Template) -> None:
+    template.drop_what_pandoc_loses()
     body_style = template.read("ppt/slideMasters/slideMaster1.xml").find(f".//{P}bodyStyle")
 
     def title(layout: etree._Element) -> None:
@@ -374,6 +440,7 @@ def judge_2024_caption(layout: etree._Element) -> None:
 
 
 def repair_judge_2024(template: Template) -> None:
+    template.drop_what_pandoc_loses()
     template.edit_layout("Title Slide", judge_2024_title)
     template.edit_layout("Two Content", judge_2024_two)
     template.edit_layout("Comparison", judge_2024_two)
