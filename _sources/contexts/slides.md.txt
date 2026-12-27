@@ -413,6 +413,10 @@ Where one slide becomes several, each has the title. `\figure` captions, `\speak
 
 Maths in a table shows as plain text (`λ`, `x²`, `a/b`), because pandoc writes a file PowerPoint cannot open cleanly if it is left as an equation. The same applies to maths in a slide title with pandoc older than 3.5.
 
+Equation environments such as `align` work with or without `$$` around them. An equation pandoc cannot convert shows as its LaTeX source.
+
+Any `.potx` used as a template must hold at least one slide, and needs layouts named "Title Slide" (with subtitle and date placeholders), "Section Header", "Title and Content", "Two Content", "Comparison", "Content with Caption" and "Blank". It must have one slide master and no handout master, tags, comments or custom data: pandoc leaves broken links to them, and PowerPoint will not open the deck. `scripts/repair_reference_potx.py` shows how the bundled Cambridge and Judge exec templates were brought into line.
+
 Pictures inside a list item or `\slidesincremental` are dropped by pandoc. Leave a blank line and no indent before a figure that follows a list.
 
 ### Colored math in PPTX
