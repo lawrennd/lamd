@@ -1,7 +1,7 @@
 ---
 id: "2026-12-27_pptx-bare-equation-environments"
 title: "PPTX drops equations written without $$"
-status: "Proposed"
+status: "Completed"
 priority: "Medium"
 created: "2026-12-27"
 last_updated: "2026-12-27"
@@ -38,11 +38,11 @@ There are 26 of these on slides in 13 snippet files, mostly `aligned`, in the li
 
 ## Acceptance Criteria
 
-- [ ] Equation environments without `$$` appear as equations in PPTX, on their own, within a paragraph and in a column
-- [ ] Equations already inside `$$` are unchanged
-- [ ] Other raw LaTeX, such as `itemize` or `center`, is not turned into maths
-- [ ] The deck's XML is valid
-- [ ] Tests cover each environment listed above
+- [x] Equation environments without `$$` appear as equations in PPTX, on their own, within a paragraph and in a column
+- [x] Equations already inside `$$` are unchanged
+- [x] Other raw LaTeX, such as `itemize` or `center`, is not turned into maths
+- [x] The deck's XML is valid
+- [x] Tests cover each environment listed above
 
 ## Implementation Notes
 
@@ -59,3 +59,7 @@ There are 26 of these on slides in 13 snippet files, mostly `aligned`, in the li
 ### 2026-12-27
 
 Task created, with counts from the 967 snippet files that have slides.
+
+### 2026-12-27 (Completed)
+
+`pptx-slide-layout.lua` turns these environments into display maths before it arranges the slides. All 26 are now kept in PPTX. Four of them use LaTeX that pandoc cannot convert, such as `\left( ... &`, and show as LaTeX source, as they would inside `$$`.

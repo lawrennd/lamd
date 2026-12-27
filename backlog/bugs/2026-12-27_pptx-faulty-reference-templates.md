@@ -1,7 +1,7 @@
 ---
 id: "2026-12-27_pptx-faulty-reference-templates"
 title: "Repair the three PPTX templates that pandoc cannot use"
-status: "Proposed"
+status: "Completed"
 priority: "Medium"
 created: "2026-12-27"
 last_updated: "2026-12-27"
@@ -44,11 +44,11 @@ unzip -p t.pptx ppt/presentation.xml | grep -c '<p:sldId '    # 0, should be 1
 
 ## Acceptance Criteria
 
-- [ ] Each bundled `.potx` builds a deck with bullets, a picture, text with a picture, and two columns
-- [ ] Each of those decks lists all of its slides in `ppt/presentation.xml`
-- [ ] No "Couldn't find layout" warnings from pandoc for any bundled template
-- [ ] A test covers every `.potx` in `lamd/includes/`
-- [ ] Any template no longer in use is removed instead of repaired
+- [x] Each bundled `.potx` builds a deck with bullets, a picture, text with a picture, and two columns
+- [x] Each of those decks lists all of its slides in `ppt/presentation.xml`
+- [x] No "Couldn't find layout" warnings from pandoc for any bundled template
+- [x] A test covers every `.potx` in `lamd/includes/`
+- [x] Any template no longer in use is removed instead of repaired (none: all are kept)
 
 ## Implementation Notes
 
@@ -67,3 +67,15 @@ unzip -p t.pptx ppt/presentation.xml | grep -c '<p:sldId '    # 0, should be 1
 ### 2026-12-27
 
 Task created. Causes identified by comparing the template XML with templates that work.
+
+### 2026-12-27 (Completed)
+
+The Judge templates are in use, so all three were repaired with `scripts/repair_reference_potx.py`. Existing layouts and artwork are kept.
+
+- All three: links to parts that pandoc does not copy are gone, along with those parts (handout masters, a second slide master with no layouts, tags, comment authors and custom data). Pandoc keeps such links, and PowerPoint then refuses to open the deck.
+- Cambridge: one empty slide, a date placeholder on the title slide, and explicit positions where titles or pictures landed in the wrong place.
+- Judge exec: one empty slide, and copies of its own layouts under the names pandoc looks for.
+- Judge exec 2024: content placeholders in place of text ones, plus subtitle and date placeholders. Its "Content with Caption" was a breakout-group layout with a clock where the picture goes, so it is now named "Breakout Groups" and a copy of "Two Content" has the old name.
+- Both Judge exec templates left first-level bullets unmarked in some layouts. The layouts pandoc uses now mark them, in the template's own style.
+
+`test_every_template_works` builds a deck with every bundled template. It also checks for broken links, which LibreOffice ignores. The first version of these repairs had some: its decks opened in LibreOffice but not in PowerPoint for iPad. The corrected decks still need checking there.

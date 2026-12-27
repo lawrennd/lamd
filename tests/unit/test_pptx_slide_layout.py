@@ -1,5 +1,6 @@
 """PowerPoint slides keep their title, text, figures and notes together (CIP-001D)."""
 
+import posixpath
 import re
 import shutil
 import subprocess
@@ -40,9 +41,23 @@ def _words(element: ElementTree.Element) -> str:
     return " / ".join(p for p in paragraphs if p.strip())
 
 
+def _broken_links(package: zipfile.ZipFile) -> List[str]:
+    """Links to parts that are not in the deck. PowerPoint will not open a deck with any."""
+    names, broken = set(package.namelist()), []
+    for name in sorted(n for n in names if n.endswith(".rels")):
+        folder = posixpath.dirname(posixpath.dirname(name))
+        for link in ElementTree.fromstring(package.read(name)):
+            target = link.get("Target") or ""
+            path = target[1:] if target.startswith("/") else posixpath.normpath(posixpath.join(folder, target))
+            if link.get("TargetMode") != "External" and path not in names:
+                broken.append(f"{name}: {target}")
+    return broken
+
+
 def _read(deck: Path) -> List[Slide]:
-    """Read the slides in order, which also checks that every part is valid XML."""
+    """Read the slides in order, and check that every part is valid XML and every link works."""
     with zipfile.ZipFile(deck) as package:
+        assert _broken_links(package) == []
         parts = {n: ElementTree.fromstring(package.read(n)) for n in package.namelist() if n.endswith((".xml", ".rels"))}
     targets = {r.get("Id"): r.get("Target") for r in parts["ppt/_rels/presentation.xml.rels"]}
     slides = []
@@ -190,6 +205,24 @@ def test_maths_leaves_valid_xml(tmp_path: Path, source: str) -> None:
 
 
 @needs_pandoc
+@pytest.mark.parametrize("name", ["align", "align*", "aligned", "cases", "equation", "equation*", "gather"])
+def test_equations_without_dollars_are_kept(tmp_path: Path, name: str) -> None:
+    bare = f"\\begin{{{name}}}\nx = \\lambda \\label{{eq:x}}\n\\end{{{name}}}"
+    dollars = "$$\\begin{aligned}\ny = \\mu\n\\end{aligned}$$"
+    for body in (bare, f"text\n{bare}\nmore", _columns("text", bare)):
+        slides = _body(tmp_path, f"{body}\n\n{dollars}")
+        assert len(slides) == 1
+        assert "λ" in slides[0].text and "μ" in slides[0].text
+        assert "begin" not in slides[0].text and "eq:x" not in slides[0].text
+
+
+@needs_pandoc
+def test_other_raw_latex_is_not_maths(tmp_path: Path) -> None:
+    slides = _body(tmp_path, "text\n\n\\begin{itemize}\n\\item hidden\n\\end{itemize}")
+    assert [slide.text for slide in slides] == ["text"]
+
+
+@needs_pandoc
 def test_untitled_and_section_slides(tmp_path: Path) -> None:
     slides = _pandoc(tmp_path, f"# Part\n\n## One\n\na\n\n---\n\n{_frames('x', 'y')}\n")
     assert [(slide.title, slide.text) for slide in slides] == [("Part", ""), ("One", "a"), (None, "x"), (None, "y")]
@@ -243,6 +276,18 @@ def test_macros_to_slides(tmp_path: Path) -> None:
     ]
 
 
+@needs_tools
+def test_youtube_links_keep_their_start_time(tmp_path: Path) -> None:
+    source = "---\ntitle: T\n---\n\n\\includeyoutube{abc}{600}{450}\n\n\\includeyoutube{def}{600}{450}{130}{140}\n"
+    (tmp_path / "talk.md").write_text(source, encoding="utf-8")
+    command = [sys.executable, "-m", "lamd.mdpp", "talk.md", "-o", "out.md", "--format", "slides", "--to", "pptx"]
+    command += ["--code", "none", "--snippets-path", ".", f"--macros-path={LAMD / 'macros'}"]
+    subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    html = subprocess.run(["pandoc", "-t", "html", "out.md"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout
+    links = re.findall(r'href="([^"]*)"', html)
+    assert links == ["https://www.youtube.com/watch?v=abc", "https://www.youtube.com/watch?v=def&amp;t=130"]
+
+
 def test_only_the_pptx_rule_uses_the_filter() -> None:
     uses = []
     for makefile in sorted((LAMD / "makefiles").glob("*.mk")):
@@ -252,3 +297,73 @@ def test_only_the_pptx_rule_uses_the_filter() -> None:
     assert re.search(r"pandoc\s+-t pptx\s", uses[0])
     # Before citeproc, so that a bibliography is not taken for slide text.
     assert uses[0].index(FILTER.name) < uses[0].index("${CITEFLAGS}")
+
+
+TEMPLATE_DECK = f"""---
+title: Talk
+author: Author
+date: 2026-12-27
+---
+
+# Section
+
+## Bullets
+
+* one
+
+## Picture
+
+{PICTURE}
+
+## Text and picture
+
+* two
+
+{PICTURE}
+
+{_notes("spoken")}
+
+## Columns
+
+{_columns("three", PICTURE)}
+
+## Comparison
+
+{_columns(f"four{chr(10)}{chr(10)}{PICTURE}", f"five{chr(10)}{chr(10)}{PICTURE}")}
+"""
+
+
+@pytest.mark.parametrize("template", sorted(path.name for path in (LAMD / "includes").glob("*.potx")))
+def test_templates_have_no_broken_links(template: str) -> None:
+    with zipfile.ZipFile(LAMD / "includes" / template) as package:
+        assert _broken_links(package) == []
+
+
+@needs_pandoc
+@pytest.mark.parametrize("template", sorted(path.name for path in (LAMD / "includes").glob("*.potx")))
+def test_every_template_works(tmp_path: Path, template: str) -> None:
+    _png(tmp_path / "a.png")
+    (tmp_path / "deck.md").write_text(TEMPLATE_DECK, encoding="utf-8")
+    command = ["pandoc", "-t", "pptx", "--slide-level", "2", "deck.md", "-o", "deck.pptx"]
+    command += ["--reference-doc", str(LAMD / "includes" / template)]
+    result = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "layout" not in result.stderr
+    slides = _read(tmp_path / "deck.pptx")
+    assert [slide.title for slide in slides[1:]] == [
+        "Section",
+        "Bullets",
+        "Picture",
+        "Text and picture",
+        "Columns",
+        "Comparison",
+    ]
+    assert [slide.pictures for slide in slides] == [0, 0, 0, 1, 1, 1, 2]
+    assert "spoken" in slides[4].notes
+    everything = " ".join(slide.text for slide in slides)
+    assert all(word in everything for word in ("Talk", "Author", "2026-12-27", "one", "two", "three", "four", "five"))
+    # Pandoc writes an empty shape where a template has no matching placeholder.
+    with zipfile.ZipFile(tmp_path / "deck.pptx") as package:
+        for name in package.namelist():
+            if re.fullmatch(r"ppt/slides/slide\d+\.xml", name):
+                assert not re.search(rb"<p:sp\s*/>", package.read(name)), name

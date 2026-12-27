@@ -85,6 +85,44 @@ local function maths_to_text(element)
   })
 end
 
+local EQUATIONS = {
+  align = true,
+  alignat = true,
+  aligned = true,
+  cases = true,
+  eqnarray = true,
+  equation = true,
+  gather = true,
+  gathered = true,
+  multline = true,
+  split = true,
+}
+
+-- An equation environment written without $$ reaches here as raw LaTeX, which
+-- pandoc passes to MathJax for Reveal but drops from PowerPoint.
+local function equation(raw)
+  if raw.format ~= "tex" and raw.format ~= "latex" then
+    return nil
+  end
+  local name, star, body = raw.text:match("^%s*\\begin{(%a+)(%*?)}(.*)\\end{%1%2}%s*$")
+  if not EQUATIONS[name] then
+    return nil
+  end
+  body = body:gsub("\\label%s*%b{}", ""):gsub("\\nonumber%f[%A]", ""):gsub("\\notag%f[%A]", "")
+  if name == "equation" then
+    return pandoc.Math("DisplayMath", body)
+  end
+  return pandoc.Math("DisplayMath", "\\begin{" .. name .. star .. "}" .. body .. "\\end{" .. name .. star .. "}")
+end
+
+local RAW_EQUATIONS = {
+  RawInline = equation,
+  RawBlock = function(raw)
+    local math = equation(raw)
+    return math and pandoc.Para({ math })
+  end,
+}
+
 local TITLE_MATHS_BROKEN = PANDOC_VERSION < pandoc.types.Version("3.5")
 
 -- Items -----------------------------------------------------------------------
@@ -428,7 +466,7 @@ end
 
 function Pandoc(doc)
   local output, title, blocks = {}, nil, {}
-  for _, block in ipairs(doc.blocks) do
+  for _, block in ipairs(doc.blocks:walk(RAW_EQUATIONS)) do
     local heading = block.t == "Header" and block.level <= SLIDE_LEVEL
     if heading or block.t == "HorizontalRule" then
       add_slide(title, blocks, output)
