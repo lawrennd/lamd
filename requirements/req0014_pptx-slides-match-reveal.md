@@ -1,7 +1,7 @@
 ---
 id: "0014"
 title: "PPTX slides carry the same content as Reveal slides, grouped the same way"
-status: "Proposed"
+status: "Implemented"
 priority: "Medium"
 created: "2026-12-27"
 last_updated: "2026-12-27"
@@ -55,3 +55,4 @@ The match is in content and grouping, not appearance: fonts, colours and positio
 
 ### 2026-12-27
 Requirement drafted alongside CIP-001D.
+Implemented by CIP-001D. Left as Implemented, not Validated, until decks have been checked in PowerPoint itself.

@@ -3,7 +3,7 @@ author: "Neil Lawrence"
 created: "2026-12-27"
 id: "001D"
 last_updated: "2026-12-27"
-status: "Proposed"
+status: "Implemented"
 compressed: false
 related_requirements: ["0014"]
 related_cips: ["0007", "0017"]
@@ -27,9 +27,9 @@ title: "Keep titles, text and figures together in PPTX slides"
 ## Status
 
 - [x] Proposed - Initial idea documented
-- [ ] Accepted - Approved, ready to start work
-- [ ] In Progress - Actively being implemented
-- [ ] Implemented - Work complete, awaiting verification
+- [x] Accepted - Approved, ready to start work
+- [x] In Progress - Actively being implemented
+- [x] Implemented - Work complete, awaiting verification
 - [ ] Closed - Verified and complete
 - [ ] Rejected - Will not be implemented (add reason, use superseded_by if replaced)
 - [ ] Deferred - Postponed (use blocked_by field to indicate blocker)
@@ -174,7 +174,7 @@ A new `lamd/includes/pptx-slide-layout.lua`, added to the `${BASE}.pptx` rule in
 
 Stepping through the frame slides then looks like moving Reveal's slider: the title stays and the figure changes. So that the filter can tell two frames from two figures, the PPTX `\newframe` wraps each frame in a `lamd-frame` div, which the filter removes.
 
-Scratch prototypes gave the expected slides with pandoc 3.1.3 and 3.9 for the text, figure and column rows, for two figures side by side, and for captions in the speaker notes. The `lamd-frame` marker and automatic title repeats have not been prototyped.
+A slide with animation frames repeats its other text, and its notes, on every frame, since Reveal keeps those in view while the slider moves. Where both columns hold a picture and more than one paragraph, each column gets its own slide.
 
 ### Design choices
 
@@ -188,12 +188,17 @@ Scratch prototypes gave the expected slides with pandoc 3.1.3 and 3.9 for the te
 | Maths in that paragraph | Use columns instead | Pandoc 3.1.3 writes invalid XML for maths in an image caption, which can stop the deck opening. Pandoc 3.9 does not |
 | Slides that already stay whole | Leave alone | Limits the change to slides that are broken now |
 
+### Maths in titles and tables
+
+Found while comparing decks. Pandoc 3.1.3 also writes invalid XML for maths in a slide title (fixed by 3.5) and in a table (still present in 3.9). Of the comparison decks below, 47 had this fault, including 11 of the 12 NPA lectures. The filter turns that maths into text the way pandoc does for HTML without MathJax, so letters, symbols, sub- and superscripts and simple fractions survive, and anything harder shows as LaTeX. Titles are left alone from pandoc 3.5.
+
 ### Out of scope
 
 - **Template faults.** Found while testing, and better handled as a backlog bug:
   - `cambridge-reference.potx` and `judge-exec-reference.potx` give a deck that lists no slides;
   - `judge-exec-reference-2024.potx` stops pandoc on ordinary bullets with "Could not find a 0th placeholder of type obj".
-- Images inside a sentence, a list item or `\slidesincremental`, which pandoc drops.
+- Images inside a list item or `\slidesincremental`, which pandoc drops. Images inside a sentence are now kept.
+- Equations written as a bare `\begin{align}` without `$$`, which pandoc drops from PPTX.
 - `\table` captions. Reveal shows these on the slide and PPTX drops them, but the snippets use `\table` only four times.
 - Fonts and sizes, which the template sets.
 
@@ -228,6 +233,19 @@ Scratch prototypes gave the expected slides with pandoc 3.1.3 and 3.9 for the te
 
 Tests that need `gpp` or `pandoc` skip when they are missing. They read the `.pptx` as a zip of XML, so there is no new dependency.
 
+### Results
+
+Decks built before and after with pandoc 3.1.3: the 12 NPA lectures and 285 snippet files, made up of a random sample of 260 and every file that uses `\columns`.
+
+| | NPA before | NPA after | Snippets before | Snippets after |
+|---|---|---|---|---|
+| Slides | 424 | 410 | 2,187 | 2,148 |
+| Slides with no title | 26 | 12 | 691 | 369 |
+| Slides with speaker notes | 0 | 51 | 0 | 579 |
+| Decks with invalid XML | 11 | 0 | 36 | 0 |
+
+No deck lost a picture, and pandoc split no slide further than the filter arranged. The untitled slides that remain have no title in the source: an empty `\newslide{}`, or content before the first heading or after a horizontal rule.
+
 ## Related Requirements
 
 - [REQ-0014](../requirements/req0014_pptx-slides-match-reveal.md): PPTX slides carry the same content as Reveal slides, grouped the same way.
@@ -235,13 +253,13 @@ Tests that need `gpp` or `pandoc` skip when they are missing. They read the `.pp
 ## Implementation Status
 
 - [x] Diagnose the causes and prototype the layout rules
-- [ ] Accept CIP
-- [ ] Column macros
-- [ ] Notes macros and frame marker
-- [ ] Layout filter and make rule
-- [ ] Tests
-- [ ] Before and after comparison
-- [ ] Document in the slides context
+- [x] Accept CIP
+- [x] Column macros
+- [x] Notes macros and frame marker
+- [x] Layout filter and make rule
+- [x] Tests
+- [x] Before and after comparison
+- [x] Document in the slides context
 
 ## References
 

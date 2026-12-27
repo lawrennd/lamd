@@ -2,9 +2,49 @@
 \define{talkMacrosSlidesPptx}
 
 \define{\startanimation{group}{start}{finish}{name}}{}
-\define{\newframe{contents}{name}{style}}{\contents
+
+<!-- CIP-001D: includes/pptx-slide-layout.lua gives each frame a titled slide. -->
+\define{\newframe{contents}{name}{style}}{
+
+::: {.lamd-frame group="\name"}
+
+\contents
+
+:::
 
 }
 \define{\endanimation}{}
+
+<!-- CIP-001D: as in talk-macros-slides-html.gpp, these go in the speaker notes. -->
+\define{\speakernotes{text}}{
+
+::: notes
+
+\text
+
+:::
+
+}
+
+\define{\narration{text}}{
+
+::: notes
+
+\text
+
+:::
+
+}
+
+\defeval{\figure{contents}{captionContents}{ref}}{
+\contents
+
+::: notes
+
+\captionContents
+
+:::
+
+}
 
 \endif
