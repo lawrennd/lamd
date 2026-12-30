@@ -99,19 +99,19 @@ def test_expand_emits_overrun_warning() -> None:
     assert "exceeding session length 15" in buf.getvalue()
 
 
-def test_timer_bridge_slides_html_uses_block_start_clock() -> None:
+def test_timer_bridge_slides_html_uses_block_length() -> None:
     content = "\n".join(
         [
             "<!--lamd-sessionstart|10:05-->",
             "<!--lamd-blocktime|10|Quiz 3|timer-->",
             "<!--lamd-blocktime|20|Talk|-->",
-            "<!--lamd-blocktime|10|Break|timer-->",
+            "<!--lamd-blocktime|15|Break|timer-->",
         ]
     )
     out = expand_timeplan(content, warn=False, timer_mode="slides-html", scripts_dir="SCRIPTS")
     assert "<!--lamd-" not in out
-    assert 'data-background-iframe="SCRIPTS/timer/index.html?duration=10:05&title=Quiz 3"' in out
-    assert 'data-background-iframe="SCRIPTS/timer/index.html?duration=10:35&title=Break"' in out
+    assert 'data-background-iframe="SCRIPTS/timer/index.html?duration=10:00&title=Quiz 3"' in out
+    assert 'data-background-iframe="SCRIPTS/timer/index.html?duration=15:00&title=Break"' in out
     # Unflagged Talk must not emit timer chrome.
     assert out.count("data-background-iframe") == 2
 
@@ -119,14 +119,17 @@ def test_timer_bridge_slides_html_uses_block_start_clock() -> None:
 def test_timer_bridge_notes_placeholder() -> None:
     content = "<!--lamd-sessionstart|10:05-->" "<!--lamd-blocktime|10|Quiz 3|timer-->"
     out = expand_timeplan(content, warn=False, timer_mode="notes")
-    assert "*Class test timer (Quiz 3): 10:05*" in out
+    assert "*Class test timer (Quiz 3): 10:00*" in out
     assert "data-background-iframe" not in out
 
 
-def test_timer_without_sessionstart_warns_and_skips() -> None:
-    content = "<!--lamd-blocktime|10|Quiz 3|timer-->"
+def test_timer_without_sessionstart_counts_down_from_block_length() -> None:
+    content = "<!--lamd-blocktime|90|Exam|timer-->"
     buf = io.StringIO()
     out = expand_timeplan(content, warn=True, warn_stream=buf, timer_mode="slides-html")
-    assert "cannot derive wall clock" in buf.getvalue()
-    assert "data-background-iframe" not in out
+    assert buf.getvalue() == ""
+    assert "duration=90:00&title=Exam" in out
+
+
+def test_timer_mode_none_emits_nothing() -> None:
     assert format_classtimertitled("10:05", "Q", mode="none") == ""
