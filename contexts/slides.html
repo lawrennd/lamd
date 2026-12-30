@@ -229,14 +229,14 @@
 <td><p>Allocation only — no Reveal timer slide</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">\blocktime{mins}{label}{timer}</span></code></p></td>
-<td><p>Same, plus emit <code class="docutils literal notranslate"><span class="pre">\classtimertitled</span></code> at the <strong>block start</strong> clock (needs <code class="docutils literal notranslate"><span class="pre">\sessionstart</span></code>)</p></td>
+<td><p>Same, plus emit <code class="docutils literal notranslate"><span class="pre">\classtimertitled</span></code> counting down from <strong>the block’s length</strong></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">\timeplan</span></code></p></td>
 <td><p><strong>Only</strong> emission anchor for the compiled Clock|Mins|Block table</p></td>
 </tr>
 </tbody>
 </table>
-<p>Contract: allocations are data; the plan appears only where you put <code class="docutils literal notranslate"><span class="pre">\timeplan</span></code>; live timers are opt-in via <code class="docutils literal notranslate"><span class="pre">{timer}</span></code>. Without <code class="docutils literal notranslate"><span class="pre">\sessionstart</span></code>, a <code class="docutils literal notranslate"><span class="pre">timer</span></code> flag warns and skips the overlay.</p>
+<p>Contract: allocations are data; the plan appears only where you put <code class="docutils literal notranslate"><span class="pre">\timeplan</span></code>; live timers are opt-in via <code class="docutils literal notranslate"><span class="pre">{timer}</span></code>.</p>
 <p>Full guide: <a class="reference internal" href="../guides/lecture-time-plans.html"><span class="doc">Lecture Time Plans (Compiled Allocations)</span></a>.</p>
 </section>
 <section id="typography-font-size">

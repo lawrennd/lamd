@@ -104,10 +104,10 @@ Separate from live countdowns: declare **how long each block should take**, and 
 | `\sessionstart{HH:MM}` | Optional wall-clock origin for derived Clock column |
 | `\sessionlength{minutes}` | Optional budget; build warns if `\blocktime` minutes sum past it |
 | `\blocktime{mins}{label}` | Allocation only — no Reveal timer slide |
-| `\blocktime{mins}{label}{timer}` | Same, plus emit `\classtimertitled` at the **block start** clock (needs `\sessionstart`) |
+| `\blocktime{mins}{label}{timer}` | Same, plus emit `\classtimertitled` counting down from **the block's length** |
 | `\timeplan` | **Only** emission anchor for the compiled Clock\|Mins\|Block table |
 
-Contract: allocations are data; the plan appears only where you put `\timeplan`; live timers are opt-in via `{timer}`. Without `\sessionstart`, a `timer` flag warns and skips the overlay.
+Contract: allocations are data; the plan appears only where you put `\timeplan`; live timers are opt-in via `{timer}`.
 
 Full guide: {doc}`../guides/lecture-time-plans`.
 

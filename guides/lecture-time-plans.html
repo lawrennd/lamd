@@ -151,7 +151,7 @@ material; emit the plan once at <code class="docutils literal notranslate"><span
 <td><p>Allocation only — no timer slide</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">\blocktime{mins}{label}{timer}</span></code></p></td>
-<td><p>Same, plus CIP-0012 <code class="docutils literal notranslate"><span class="pre">\classtimertitled</span></code> at the <strong>block start</strong> clock</p></td>
+<td><p>Same, plus CIP-0012 <code class="docutils literal notranslate"><span class="pre">\classtimertitled</span></code> counting down from <strong>the block’s length</strong></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">\timeplan</span></code></p></td>
 <td><p><strong>Only</strong> emission anchor for the compiled table</p></td>
@@ -169,15 +169,15 @@ material; emit the plan once at <code class="docutils literal notranslate"><span
 <code class="docutils literal notranslate"><span class="pre">\sessionstart</span></code> is set).</p></li>
 <li><p>Warns (non-fatal) if <code class="docutils literal notranslate"><span class="pre">sum(minutes)</span> <span class="pre">&gt;</span> <span class="pre">sessionlength</span></code> or a block lacks a label.</p></li>
 <li><p>For <code class="docutils literal notranslate"><span class="pre">{timer}</span></code> rows: emits classtimertitled chrome (slides iframe / notes
-placeholder) at the derived start clock. Without <code class="docutils literal notranslate"><span class="pre">\sessionstart</span></code>, warns and
-skips the overlay.</p></li>
+placeholder) counting down from the block’s length. <code class="docutils literal notranslate"><span class="pre">\sessionstart</span></code> is not
+needed for this.</p></li>
 </ol>
 <p>Unflagged <code class="docutils literal notranslate"><span class="pre">\blocktime</span></code> rows never create timer iframes.</p>
 </section>
 <section id="migration-pattern">
 <h2>Migration pattern<a class="headerlink" href="#migration-pattern" title="Link to this heading"></a></h2>
 <p>Replace a hand-written Clock|Block notes table and scattered
-<code class="docutils literal notranslate"><span class="pre">\classtimertitled{HH:MM}{Label}</span></code> overlays with:</p>
+<code class="docutils literal notranslate"><span class="pre">\classtimertitled{…}{Label}</span></code> overlays with:</p>
 <ul class="simple">
 <li><p>one <code class="docutils literal notranslate"><span class="pre">\sessionstart</span></code> / <code class="docutils literal notranslate"><span class="pre">\sessionlength</span></code> / <code class="docutils literal notranslate"><span class="pre">\timeplan</span></code> near the top</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">\blocktime{…}{…}</span></code> beside each section</p></li>
