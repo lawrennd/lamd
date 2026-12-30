@@ -1,7 +1,7 @@
 ---
 id: "2026-12-30_timeplan-timer-duration"
 title: "Timed blocks count down from their start clock, not their length"
-status: "In Progress"
+status: "Completed"
 priority: "High"
 created: "2026-12-30"
 last_updated: "2026-12-30"
@@ -50,3 +50,7 @@ Pass `minutes` as `MM:00`. The timer accepts more than 59 minutes in this form.
 ### 2026-12-30
 
 Task created, and the fix made with tests and documentation.
+
+### 2026-12-30 (Completed)
+
+Merged in lawrennd/lamd#57.
