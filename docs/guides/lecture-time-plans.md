@@ -36,7 +36,7 @@ material; emit the plan once at `\timeplan`.
 | `\sessionstart{HH:MM}` | Optional wall-clock origin for the Clock column |
 | `\sessionlength{minutes}` | Optional budget; advisory warning if allocations overrun |
 | `\blocktime{mins}{label}` | Allocation only — no timer slide |
-| `\blocktime{mins}{label}{timer}` | Same, plus CIP-0012 `\classtimertitled` at the **block start** clock |
+| `\blocktime{mins}{label}{timer}` | Same, plus CIP-0012 `\classtimertitled` counting down from **the block's length** |
 | `\timeplan` | **Only** emission anchor for the compiled table |
 
 Contract: allocations are data; the plan appears only where you put
@@ -50,15 +50,15 @@ After gpp expands includes, `mdpp` collects markers in document order and:
    `\sessionstart` is set).
 2. Warns (non-fatal) if `sum(minutes) > sessionlength` or a block lacks a label.
 3. For `{timer}` rows: emits classtimertitled chrome (slides iframe / notes
-   placeholder) at the derived start clock. Without `\sessionstart`, warns and
-   skips the overlay.
+   placeholder) counting down from the block's length. `\sessionstart` is not
+   needed for this.
 
 Unflagged `\blocktime` rows never create timer iframes.
 
 ## Migration pattern
 
 Replace a hand-written Clock\|Block notes table and scattered
-`\classtimertitled{HH:MM}{Label}` overlays with:
+`\classtimertitled{…}{Label}` overlays with:
 
 - one `\sessionstart` / `\sessionlength` / `\timeplan` near the top
 - `\blocktime{…}{…}` beside each section

@@ -111,20 +111,20 @@ def format_timeplan_table(plan: TimePlan) -> str:
 
 
 def format_classtimertitled(
-    clock: str,
+    duration: str,
     label: str,
     *,
     mode: TimerMode,
     scripts_dir: str = "scripts",
 ) -> str:
-    """Emit CIP-0012 ``\\classtimertitled`` chrome for a derived wall clock."""
+    """Emit CIP-0012 ``\\classtimertitled`` chrome counting down from ``duration``."""
     if mode == "slides-html":
         return (
             f'<section data-background-iframe="{scripts_dir}/timer/index.html'
-            f'?duration={clock}&title={label}" data-background-interactive></section>'
+            f'?duration={duration}&title={label}" data-background-interactive></section>'
         )
     if mode == "notes":
-        return f"*Class test timer ({label}): {clock}*"
+        return f"*Class test timer ({label}): {duration}*"
     return ""
 
 
@@ -149,13 +149,6 @@ def warn_timeplan(plan: TimePlan, stream: TextIO = sys.stderr) -> None:
                 f"lamd timeplan: block {i} ({block.minutes} min) is missing a label",
                 file=stream,
             )
-        if is_timer_flag(block.flag) and not plan.session_start:
-            label = block.label or f"block {i}"
-            print(
-                f"lamd timeplan: {label!r} has timer flag but no \\sessionstart; "
-                "cannot derive wall clock for \\classtimertitled — skipping timer",
-                file=stream,
-            )
 
 
 def expand_timeplan(
@@ -169,8 +162,8 @@ def expand_timeplan(
     """Replace timeplan markers with a compiled table; strip allocation markers.
 
     When ``timer_mode`` is ``notes`` or ``slides-html``, ``\\blocktime`` rows
-    flagged ``timer`` expand to CIP-0012 classtimertitled chrome at the
-    derived block start clock (requires ``\\sessionstart``).
+    flagged ``timer`` expand to CIP-0012 classtimertitled chrome counting
+    down from the block's own length.
 
     If the content has no CIP-001B markers, return it unchanged.
     """
@@ -191,8 +184,7 @@ def expand_timeplan(
     if TIMEPLAN_RE.search(content):
         content = TIMEPLAN_RE.sub(_replace_timeplan, content)
 
-    # Replace block markers in document order so timer chrome uses cumulative clocks.
-    cursor = plan.session_start
+    # Replace each block marker with its timer chrome, if it asked for one.
     pieces: list[str] = []
     last = 0
     for match in BLOCKTIME_RE.finditer(content):
@@ -206,20 +198,15 @@ def expand_timeplan(
             continue
         label = label_raw.strip()
         flag = flag_raw.strip()
-        start_clock = cursor
-        if cursor is not None:
-            cursor = add_minutes(cursor, minutes)
 
         replacement = ""
         if is_timer_flag(flag) and timer_mode != "none":
-            if start_clock is not None:
-                replacement = format_classtimertitled(
-                    start_clock,
-                    label or "Timer",
-                    mode=timer_mode,
-                    scripts_dir=scripts_dir,
-                )
-            # else: warn_timeplan already advised; emit nothing
+            replacement = format_classtimertitled(
+                f"{minutes:02d}:00",
+                label or "Timer",
+                mode=timer_mode,
+                scripts_dir=scripts_dir,
+            )
         pieces.append(replacement)
         last = match.end()
     pieces.append(content[last:])

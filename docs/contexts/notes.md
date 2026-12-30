@@ -63,7 +63,7 @@ Compiled pacing for speaker notes — distinct from live `\classtimer` / `\class
 \blocktime{minutes}{label}
     Records an allocation in document order (including after ``\include``).
     Does not insert a timer. Optional third argument ``timer`` also emits a
-    notes placeholder matching ``\classtimertitled`` at the derived start clock.
+    notes placeholder matching ``\classtimertitled`` for the length of the block.
 ```
 
 Prefer duration-first `\blocktime` next to the material; put a single `\timeplan` near the top of the lecture instead of hand-maintaining a parallel markdown table.
