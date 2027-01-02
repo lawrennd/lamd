@@ -67,4 +67,4 @@ Task created, with counts from the `iei` lectures.
 
 `ipynb-equations.lua` turns these environments into display maths in all three notebook rules. All 83 are now in the `iei` notebooks, and the four notebooks that had lost any render without maths errors. Checked with pandoc 2.19, 3.5, 3.6 and 3.9. Pandoc 2.19 still garbles an equation inside a tight list, before the filter sees it.
 
-With pandoc 3.5 and later, the Week 5 notebook also has fewer cells than with 2.19 (52 rather than 89), with or without this filter: the die-roll widget's HTML takes in the code cells after it. That needs its own task.
+With pandoc 3.5 and later, the Week 5 notebook also has fewer cells than with 2.19 (52 rather than 89), with or without this filter: the die-roll widget's HTML takes in the code cells after it. See `2027-01-02_ipynb-unclosed-html-code-cells`.
