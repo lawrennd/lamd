@@ -18,7 +18,8 @@ ${BASE}.ipynb: ${BASE}.notes.ipynb.markdown
 	pandoc  --template ${TEMPLATESDIR}/pandoc/pandoc-jekyll-ipynb-template \
 		--markdown-headings=atx \
 		--out ${BASE}.tmp.markdown  ${BASE}.notes.ipynb.markdown
-	pandoc 	${PDSFLAGS} \
+	pandoc 	--lua-filter ${INCLUDESDIR}/ipynb-equations.lua \
+		${PDSFLAGS} \
 		--out $@ ${BASE}.tmp.markdown
 	cp ${BASE}.ipynb ${NOTEBOOKSDIR}/${OUT}.ipynb
 	rm ${BASE}.tmp.markdown
@@ -27,7 +28,8 @@ ${BASE}.full.ipynb: ${BASE}.full.ipynb.markdown
 	pandoc  --template ${TEMPLATESDIR}/pandoc/pandoc-jekyll-ipynb-template \
 		--markdown-headings=atx \
 		--out ${BASE}.tmp.markdown  ${BASE}.full.ipynb.markdown
-	pandoc 	${PDSFLAGS} \
+	pandoc 	--lua-filter ${INCLUDESDIR}/ipynb-equations.lua \
+		${PDSFLAGS} \
 		--out $@ ${BASE}.tmp.markdown
 	cp ${BASE}.full.ipynb ${NOTEBOOKSDIR}/${OUT}.full.ipynb
 	rm ${BASE}.tmp.markdown
@@ -37,7 +39,8 @@ ${BASE}.slides.ipynb: ${BASE}.slides.ipynb.markdown
 		--markdown-headings=atx \
 		${CITEFLAGS} \
 		--out ${BASE}.tmp.markdown  ${BASE}.slides.ipynb.markdown
-	pandoc 	${PDSFLAGS} \
+	pandoc 	--lua-filter ${INCLUDESDIR}/ipynb-equations.lua \
+		${PDSFLAGS} \
 		--out $@ ${BASE}.tmp.markdown
 	cp ${BASE}.slides.ipynb ${NOTEBOOKSDIR}/${OUT}.slides.ipynb
 	rm ${BASE}.tmp.markdown

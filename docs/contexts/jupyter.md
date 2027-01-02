@@ -179,6 +179,10 @@ plot_gaussian()
 - Google Colab notebooks
 - Interactive HTML
 
+## Equations
+
+Equation environments such as `align` work with or without `$$` around them. Other raw LaTeX, such as `itemize` or `tabular`, does not appear in the notebook: write lists and tables in markdown.
+
 ## Best Practices
 
 1. Always include necessary imports in \setupcode
